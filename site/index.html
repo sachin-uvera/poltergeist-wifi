@@ -29,13 +29,19 @@
   /* ── Layout ───────────────────────────────────────────────────────── */
   #app { display: grid; height: 100vh; padding: var(--gap);
          gap: var(--gap);
-         grid-template-rows: auto 1fr;
-         grid-template-columns: 1fr 1fr 280px; }
+         grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+         grid-template-columns: 1fr 340px; }
 
   header { grid-column: 1 / -1; display: flex; align-items: center;
            gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
   header h1 { font-size: 1.3rem; letter-spacing: .03em; }
-  #status-badge { font-size: .75rem; padding: 3px 10px; border-radius: 20px;
+  /* Haunted title font (Req 21): Creepster, SIL OFL 1.1, self-hosted next to OFL.txt.
+     Used by the title only; if the file fails to load, the system font above is used. */
+  @font-face { font-family: 'Creepster'; src: url('Creepster-Regular.ttf') format('truetype');
+               font-weight: 400; font-style: normal; font-display: swap; }
+  header h1#title { font-family: 'Creepster', 'Segoe UI', system-ui, sans-serif; font-weight: 400;
+                    text-transform: uppercase; letter-spacing: .06em; color: var(--ghost); }
+  #status-badge { font-size: 14px; padding: 3px 10px; border-radius: 20px;
                   background: var(--border); color: var(--muted); }
   #status-badge.live    { background: #1a3a1a; color: var(--green); }
   #status-badge.replay  { background: #1a1a3a; color: var(--purple); }
@@ -43,7 +49,7 @@
   .spacer { flex: 1; }
 
   /* toggle */
-  .toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); }
+  .toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
   .toggle { position: relative; width: 42px; height: 22px; }
   .toggle input { opacity: 0; width: 0; height: 0; }
   .slider { position: absolute; inset: 0; background: var(--border); border-radius: 22px;
@@ -58,11 +64,11 @@
   .panel { background: var(--panel); border: 1px solid var(--border);
            border-radius: var(--radius); padding: 14px; overflow: hidden;
            display: flex; flex-direction: column; gap: 10px; }
-  .panel-title { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em;
+  .panel-title { font-size: 14px; text-transform: uppercase; letter-spacing: .1em;
                  color: var(--muted); }
 
   /* ── Floor plan ───────────────────────────────────────────────────── */
-  #floor-panel { grid-column: 1; }
+  #floor-panel { grid-column: 1; grid-row: 2 / 4; min-height: 0; }
 
   /* A dark room. The map is empty until someone walks in. */
   #room { flex: 1; min-height: 280px; position: relative; overflow: hidden;
@@ -81,10 +87,10 @@
 
   .board { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px;
            border: 1px solid #34344a; border-radius: 6px; color: #55556e;
-           font-size: .7rem; display: flex; align-items: center; justify-content: center;
+           font-size: 14px; display: flex; align-items: center; justify-content: center;
            background: #0a0a10; }
   #room-empty { position: absolute; inset: 0; display: flex; align-items: center;
-                justify-content: center; color: #34344a; font-size: .85rem;
+                justify-content: center; color: #34344a; font-size: 14px;
                 letter-spacing: .08em; transition: opacity .8s; pointer-events: none; }
   #room.occupied #room-empty { opacity: 0; }
 
@@ -103,35 +109,150 @@
   .ghost.down .sprite.red  { opacity: 1; }
   @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 
-  /* ── Waveform panel ───────────────────────────────────────────────── */
-  #wave-panel { grid-column: 2; }
+  /* Ghost moods (Req 22). renderRoom() never gives a down ghost a mood class, so the red
+     .down rules above are untouched. Calm: cyan sprite and cyan glow. Agitated: purple tint
+     and a faster, wider wobble (the wobble stays as normal under reduced motion). */
+  .ghost.mood-calm::before { background: radial-gradient(circle, rgba(61,232,255,.22) 0, rgba(61,232,255,.06) 40%, transparent 70%); }
+  .ghost.mood-agitated .sprite.cyan { filter: hue-rotate(95deg) saturate(1.4) drop-shadow(0 0 8px rgba(155,89,255,.8));
+                                      animation: wobble-fast .7s ease-in-out infinite; }
+  .ghost.mood-agitated::before { background: radial-gradient(circle, rgba(155,89,255,.36) 0, rgba(155,89,255,.1) 40%, transparent 70%); }
+  @keyframes wobble-fast { 0%,100% { transform: translate(0, 0) rotate(0); }
+                           25% { transform: translate(-2px, -4px) rotate(-4deg); }
+                           75% { transform: translate(2px, -3px) rotate(4deg); } }
+  body.reduced-motion .ghost.mood-agitated .sprite.cyan { animation: float 3s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .ghost.mood-agitated .sprite.cyan { animation: float 3s ease-in-out infinite; } }
+
+  /* Glowing eyes (Req 23). Added by JS only on hover devices; the (hover: none) gate below hides
+     them too. The layer covers the ghost box and copies the sprite's motion, so the eyes stay on
+     the hood. JS sets --ex/--ey (px) to point the glowing cores at the mouse. A down ghost lies
+     down with the sprite and its eyes close to dim red slits. Click-through, inside #room. */
+  .ghost .eyes { position: absolute; inset: 0; pointer-events: none;
+                 animation: float 3s ease-in-out infinite; transition: transform .8s, opacity .6s; }
+  .ghost .eye { position: absolute; top: 19%; width: 8px; height: 5px; border-radius: 50%;
+                background: rgba(61,232,255,.35); box-shadow: 0 0 6px 2px rgba(61,232,255,.55);
+                transition: transform .4s, opacity .4s, background .6s, box-shadow .6s; }
+  .ghost .eye.l { left: 38%; }
+  .ghost .eye.r { left: 53%; }
+  .ghost .pupil { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+                  border-radius: 50%; background: #e9fdff; box-shadow: 0 0 4px #fff;
+                  transform: translate(var(--ex, 0px), var(--ey, 0px)); transition: transform .12s linear; }
+  .ghost.mood-agitated .eyes { animation: wobble-fast .7s ease-in-out infinite; }
+  .ghost.down .eyes { animation: none; transform: rotate(82deg) translateY(8px); }
+  .ghost.down .eye { transform: scaleY(.2); opacity: .45; background: rgba(255,56,96,.5);
+                     box-shadow: 0 0 4px 1px rgba(255,56,96,.45); }
+  .ghost.down .pupil { opacity: 0; transform: none; }
+  body.reduced-motion .ghost .pupil { transition: none; transform: none; }
+  body.reduced-motion .ghost.mood-agitated .eyes { animation: float 3s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .ghost .pupil { transition: none; transform: none; }
+    .ghost.mood-agitated .eyes { animation: float 3s ease-in-out infinite; }
+  }
+
+  /* Ghost trail: faint copies left at the ghost's earlier positions, fading out in ~2 s.
+     Children of #room (which clips), below the real ghosts (z-index 0, inserted before them). */
+  .trail-echo { position: absolute; z-index: 0; transform: translate(-50%, -50%);
+                background: url("ghost.png") center / contain no-repeat;
+                opacity: 0; animation: echo-fade 2s linear forwards; }
+  @keyframes echo-fade { from { opacity: .4; } to { opacity: 0; } }
+
+  /* Fog and dust (Req 11): first children of #room, z-index 0, so boards, links and ghosts
+     (later in DOM order) paint above them. Both are click-through and clipped by #room. */
+  #room .fog, #room .dust { z-index: 0; }
+  .fog { position: absolute; bottom: -8%; left: -25%; width: 150%; height: 48%;
+         animation: fog-drift 60s ease-in-out infinite alternate; }
+  .fog-a { background: radial-gradient(ellipse 50% 60% at 40% 70%, rgba(150,140,200,.20) 0, rgba(150,140,200,.06) 55%, transparent 80%); }
+  .fog-b { height: 40%; animation-duration: 45s; animation-direction: alternate-reverse;
+           background: radial-gradient(ellipse 45% 55% at 60% 75%, rgba(120,150,190,.16) 0, rgba(120,150,190,.05) 55%, transparent 80%); }
+  @keyframes fog-drift { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+  .dust { position: absolute; top: 102%; left: var(--x); width: var(--s); height: var(--s);
+          border-radius: 50%; background: rgba(200,190,255,.55); opacity: 0;
+          animation: dust-rise var(--d) linear var(--delay) infinite; }
+  @keyframes dust-rise { 0% { top: 102%; opacity: 0; } 10% { opacity: .6; } 90% { opacity: .5; }
+                         100% { top: -4%; opacity: 0; } }
+
+  /* Furniture and cobwebs (Req 15): faint outlines on the decor layer (z-index 1), click-through.
+     Links, boards and ghosts are lifted to z-index 2-3 inside #room so they always paint above.
+     Each piece is centred on its zone centre (same toPct mapping and -50% translate as the ghosts),
+     sized in percent of #room, so it stays aligned after a resize. Cobwebs are at most 12% of the
+     room width minus 20 px, so they end before boards A and B (whose edges start at 12% - 13 px). */
+  #room .furniture, #room .cobweb { position: absolute; z-index: 1; pointer-events: none; }
+  #room .furniture { transform: translate(-50%, -50%); }
+  #room .furniture-window { min-height: 40px; }
+  #room #links { z-index: 2; }
+  #room .board { z-index: 2; }
+  #room .ghost { z-index: 3; }
+  .furniture svg, .cobweb svg { display: block; width: 100%; height: 100%; fill: none;
+                                stroke: #4a4a68; stroke-width: 1.4; stroke-linejoin: round;
+                                stroke-linecap: round; opacity: .45; }
+  .cobweb { top: 0; width: min(8%, calc(12% - 20px)); aspect-ratio: 1; }
+  .cobweb svg { stroke: #6a6a88; stroke-width: .8; opacity: .4; }
+  .cobweb-left { left: 0; }
+  .cobweb-right { right: 0; transform: scaleX(-1); }
+
+  /* ── Spirit-box dial (Req 17) ─────────────────────────────────────── */
+  #wave-panel { grid-column: 2; grid-row: 2; min-height: 0; }
+  /* Tuner window: a tick scale with one needle. The needle's left edge is set from
+     needleValue() (0 = left end, 1 = MAX_SCORE) and sweeps in 450 ms (Req 17.5, 17.7). */
+  .spirit-dial { position: relative; flex-shrink: 0; height: 26px; margin: 0 4px;
+                 border-radius: 6px; border: 1px solid #3a3a4a;
+                 background:
+                   repeating-linear-gradient(90deg, rgba(200,190,255,.35) 0 1px, transparent 1px 10%) 0 100% / 100% 9px no-repeat,
+                   repeating-linear-gradient(90deg, rgba(200,190,255,.18) 0 1px, transparent 1px 2.5%) 0 100% / 100% 5px no-repeat,
+                   linear-gradient(180deg, #1f1a12 0%, #120f0a 100%);
+                 box-shadow: inset 0 0 10px rgba(255,190,110,.12); }
+  #spirit-needle { position: absolute; top: 2px; bottom: 2px; left: 0%; width: 2px;
+                   margin-left: -1px; border-radius: 1px; background: #ff6a4a;
+                   box-shadow: 0 0 6px 1px rgba(255,106,74,.7);
+                   transition: left 450ms cubic-bezier(.3,.7,.3,1); }
   #wave-list   { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .wave-row { display: flex; align-items: center; gap: 8px; }
-  .wave-key { font-size: .68rem; color: var(--muted); width: 90px; flex-shrink: 0;
+  .wave-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  /* Light greys on --panel: .wave-key #a8a8c0 about 7.5:1, .wave-val #b4b4c8 about 8.5:1 (Req 7.4) */
+  .wave-key { font-size: max(14px, .85rem); color: #a8a8c0; width: 90px; flex-shrink: 0;
               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wave-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
-  .wave-bar { height: 100%; width: 0%; border-radius: 4px;
-              background: var(--purple); transition: width .4s, background .4s; }
-  .wave-bar.active { background: var(--green); }
-  .wave-val { font-size: .65rem; color: var(--muted); width: 46px; text-align: right; }
+  .wave-band-wrap { flex: 1; min-width: 0; height: 10px; border-radius: 5px; overflow: hidden;
+                    background: linear-gradient(180deg, #101014, #1c1c24);
+                    border: 1px solid var(--border); }
+  /* --b is the brightness from clampBand(), 0..1 */
+  .wave-band { --b: 0; --glow: 155,89,255; height: 100%; width: 0%; border-radius: 5px;
+               background: linear-gradient(90deg, rgba(var(--glow),.35), rgb(var(--glow)));
+               opacity: calc(.35 + .65 * var(--b));
+               box-shadow: 0 0 calc(2px + 8px * var(--b)) rgba(var(--glow), calc(.3 + .6 * var(--b)));
+               transition: width .4s, opacity .4s, box-shadow .4s; }
+  .wave-band.active { --glow: 57,255,143; }
+  .wave-val { font-size: max(14px, .85rem); color: #b4b4c8; width: 64px; flex-shrink: 0;
+              text-align: right; font-variant-numeric: tabular-nums; }
 
   /* ── Tombstone log ────────────────────────────────────────────────── */
-  #log-panel { grid-column: 3; grid-row: 2; }
+  #log-panel { grid-column: 2; grid-row: 3; min-height: 0; }
   #event-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .event-item { font-size: .78rem; padding: 7px 9px; border-radius: 6px;
-                background: #1a1a20; border-left: 3px solid var(--border);
-                line-height: 1.4; }
-  .event-item.fall, .event-item.possible_fall { border-color: var(--red); background: #1f0a0a; }
-  .event-item.inactive                        { border-color: var(--amber); background: #1f180a; }
-  .event-item.moving                          { border-color: var(--green); }
-  .event-item.present                         { border-color: var(--purple); }
+  /* Gravestone (Req 14). Lightest gradient stop is #3c3c48; light text on it stays well above 4.5:1
+     (.epitaph #e8e8f0 about 9:1, .epitaph-note #d0d0de about 7:1). */
+  .event-item { position: relative; font-size: 14px; padding: 8px 12px 9px; flex-shrink: 0;
+                border-radius: 22px 22px 6px 6px; border: 1px solid #55556a; border-bottom-color: #14141a;
+                background: linear-gradient(180deg, #3c3c48 0%, #2a2a34 55%, #1c1c24 100%);
+                box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.5);
+                line-height: 1.4; display: flex; flex-direction: column; gap: 2px;
+                overflow: hidden; }
+  .event-item .rip { font-size: 14px; letter-spacing: .18em; color: #b4b4c8; text-align: center;
+                     text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 -1px 0 rgba(255,255,255,.12); }
+  .event-item .epitaph { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+  .event-item .epitaph-note { color: #d0d0de; overflow-wrap: anywhere; }
+  /* red crack for falls: a jagged line drawn with a clipped gradient; no text, click-through */
+  .event-item.fall::after, .event-item.possible_fall::after {
+    content: ""; position: absolute; top: 0; right: 18px; width: 14px; height: 100%;
+    pointer-events: none; opacity: .85;
+    background: linear-gradient(90deg, transparent 45%, var(--red) 45%, var(--red) 55%, transparent 55%);
+    clip-path: polygon(40% 0, 70% 18%, 35% 36%, 75% 55%, 40% 74%, 65% 100%, 45% 100%, 20% 74%, 55% 55%, 15% 36%, 50% 18%, 20% 0); }
+  .event-item.fall, .event-item.possible_fall { border-color: #6a2a38; border-bottom-color: #14141a; }
+  .event-item.inactive { border-color: var(--amber); border-bottom-color: #14141a;
+                         box-shadow: 0 0 10px 2px rgba(255,179,71,.55), inset 0 1px 0 rgba(255,255,255,.08); }
 
   /* Replay controls (inside log panel header row) */
   #replay-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   #rec-select { flex: 1; min-width: 0; background: var(--border); color: var(--text);
-                border: none; border-radius: 6px; padding: 4px 8px; font-size: .75rem; }
+                border: none; border-radius: 6px; padding: 4px 8px; font-size: 14px; }
   .btn { padding: 4px 12px; border: none; border-radius: 6px; cursor: pointer;
-         font-size: .75rem; font-weight: 600; }
+         font-size: 14px; font-weight: 600; }
   .btn-purple { background: var(--purple); color: #fff; }
   .btn-ghost  { background: var(--border); color: var(--text); }
   .btn-red    { background: var(--red); color: #fff; }
@@ -144,6 +265,19 @@
   #calib-countdown { font-size: 5rem; color: var(--ghost);
                      filter: drop-shadow(0 0 20px var(--purple)); font-weight: 700; }
   #calib-label { font-size: 1.1rem; color: var(--muted); }
+  /* Exorcise ritual (Req 18): candle circle + pentagram that draws itself with the countdown.
+     The star path uses pathLength=100, so stroke-dashoffset 100 = not drawn, 0 = fully drawn.
+     The 1 s linear transition smooths each countdown tick; Reduced_Motion drops it, so the
+     star advances in per-second steps (Req 18.6). */
+  #calib-ritual { width: 220px; height: 220px; overflow: visible; }
+  #calib-ritual .circle { fill: none; stroke: rgba(180,140,255,.45); stroke-width: 1.5; }
+  #calib-ritual .candle rect { fill: #e8dcc0; }
+  #calib-ritual .candle .flame { fill: #ffc66b; filter: drop-shadow(0 0 4px #ffb347); }
+  #calib-star { fill: none; stroke: var(--ghost); stroke-width: 2.5; stroke-linejoin: round;
+                stroke-dasharray: 100; stroke-dashoffset: 100;
+                filter: drop-shadow(0 0 6px var(--purple)); transition: stroke-dashoffset 1s linear; }
+  body.reduced-motion #calib-star { transition: none; }
+  @media (prefers-reduced-motion: reduce) { #calib-star { transition: none; } }
 
   /* ── Alert bar (acknowledge / restart) ─────────────────────────────── */
   #alert-bar { display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
@@ -153,10 +287,10 @@
   #alert-bar.show { display: flex; }
   #alert-bar.amber { background: #2a1d0a; border-color: var(--amber);
                      box-shadow: 0 0 24px rgba(255,179,71,.35); }
-  #alert-bar .btn { padding: 6px 14px; font-size: .8rem; }
+  #alert-bar .btn { padding: 6px 14px; font-size: 14px; }
 
   /* ── Hosted demo: only what a recording can do ─────────────────────── */
-  #demo-note { display: none; font-size: .7rem; color: var(--muted); }
+  #demo-note { display: none; font-size: 14px; color: var(--muted); }
   .demo #demo-note { display: inline; }
   .demo .toggle-wrap, .demo #exorcise-btn { display: none; }
 
@@ -166,16 +300,19 @@
     #app { height: auto; min-height: 100vh; grid-template-columns: 1fr; grid-template-rows: none; }
     header { flex-wrap: wrap; row-gap: 6px; }
     header h1 { font-size: 1.1rem; }
-    #floor-panel, #wave-panel, #log-panel { grid-column: 1; grid-row: auto; }
+    html, body { overflow-x: hidden; }
+    #app { max-width: 100vw; }
+    #floor-panel, #wave-panel, #log-panel { grid-column: 1; grid-row: auto; min-width: 0; }
+    header > * { min-width: 0; }
     #room { flex: none; height: min(115vw, 70vh); min-height: 300px; }
     #event-list { max-height: 45vh; }
     #wave-list { max-height: 40vh; }
     #rec-select { font-size: 16px; padding: 8px; }        /* 16px stops iOS zooming on focus */
-    .btn { padding: 8px 14px; font-size: .85rem; }
+    .btn { padding: 8px 14px; font-size: 14px; }
     #alert-bar { position: sticky; top: 8px; left: auto; transform: none; margin: 8px 10px 0;
                  flex-wrap: wrap; justify-content: center; gap: 8px; padding: 8px 12px; }
     #alert-bar .long { display: none; }
-    #alert-text { font-size: .9rem; }
+    #alert-text { font-size: 14px; }
   }
 
   /* ── Alarm overlay ────────────────────────────────────────────────── */
@@ -184,11 +321,170 @@
   #alarm-overlay.show { display: block; animation: flash 0.5s infinite; }
 
   /* ── Sound button: loud until sound is on, then quiet ───────────────── */
-  #sound-btn { font-size: .72rem; padding: 3px 10px; border: 1px solid var(--amber); color: var(--amber); }
+  #sound-btn { font-size: 14px; padding: 3px 10px; border: 1px solid var(--amber); color: var(--amber); }
   #sound-btn.on { border-color: var(--border); color: var(--muted); }
   #sound-btn.nag { animation: pulse 0.6s infinite; background: #3a2a08; }
 
+  /* ── Layer scale ───────────────────────────────────────────────────
+     decor 1-50 | opening 90 | #calib-overlay 100 | #alarm-overlay 200 | #alert-bar 300
+     The opening sequence sits at 90, not the design table's 400, so Req 30.6 / 6.2 hold: an alarm
+     or calibration arriving during the ~1 s sequence always paints above it.
+     Every Overlay class is click-through (Req 6.1); only .ghost (history card) and the card re-enable it. */
+  .overlay, .fog, .dust, .vignette, .candle-glow, .seance-card, .speech-bubble, .bat,
+  .lightning, .trail-echo, .decor, #opening-overlay { pointer-events: none; }
+  .fog, .dust, .vignette, .decor, .trail-echo { z-index: 1; }
+  .candle-glow, .speech-bubble, .seance-card, .bat, .lightning { z-index: 50; }
+
+  /* Speech bubble (Req 24): text only, inside #room (which clips it), decor layer z-index 50,
+     so it paints above the ghosts and vignette (40) but under #alert-bar (300). JS sets
+     left/top next to ghost 0 (or leaves it at the top centre) and adds .show for 4 s. */
+  #room .speech-bubble { position: absolute; left: 50%; top: 12px; transform: translate(-50%, 0);
+                         max-width: calc(100% - 16px); padding: 6px 12px; border-radius: 14px;
+                         background: rgba(10,12,20,.88); border: 1px solid rgba(61,232,255,.45);
+                         color: #dff8ff; font-size: 15px; font-style: italic; white-space: nowrap;
+                         overflow: hidden; text-overflow: ellipsis;
+                         opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+  #room .speech-bubble.show { opacity: 1; visibility: visible; }
+  #room .speech-bubble.alarm { border-color: var(--red); color: #ffd6de; }
+  body.reduced-motion #room .speech-bubble { transition: none; }
+
+  /* Séance cards (Req 29): a film title card on replay state changes, inside #room in the
+     lower third, decor layer z-index 50, click-through, under #alert-bar (300). JS adds .show
+     for about 2 s; removing it fades the card out. Reduced_Motion shows and hides it at once. */
+  #room .seance-card { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%);
+                       max-width: calc(100% - 24px); padding: 10px 24px; text-align: center;
+                       background: rgba(4,4,6,.86); border-top: 1px solid rgba(232,232,240,.35);
+                       border-bottom: 1px solid rgba(232,232,240,.35);
+                       color: #ece6d6; font-size: 22px; font-style: italic; letter-spacing: .06em;
+                       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                       opacity: 0; visibility: hidden; transition: opacity .7s, visibility .7s; }
+  #room .seance-card.show { opacity: 1; visibility: visible; transition: opacity .3s, visibility 0s; }
+  #room .seance-card.fall { color: #ffd6de; border-color: rgba(255,59,92,.6); }
+  body.reduced-motion #room .seance-card, body.reduced-motion #room .seance-card.show { transition: none; }
+
+  /* Haunting history card (Req 26, 6.3). The only click targets inside #room: a visible ghost
+     opens the card, and the card itself takes clicks only while .show (a click closes it).
+     Hidden ghosts (opacity 0) stay click-through. Decor z-index 50, under #alert-bar (300).
+     Colours on the near-opaque #0c0c14 card: #e8e8f0 about 16:1, #b4b4c8 about 9:1. */
+  #room .ghost.visible { pointer-events: auto; cursor: pointer; }
+  #room .history-card { position: absolute; left: 8px; top: 8px; z-index: 50; width: 250px;
+                        max-width: calc(100% - 16px); padding: 10px 14px 12px; border-radius: 10px;
+                        background: rgba(12,12,20,.97); border: 1px solid rgba(155,89,255,.6);
+                        box-shadow: 0 0 18px rgba(155,89,255,.35); color: #e8e8f0;
+                        font-size: 14px; line-height: 1.4; cursor: pointer;
+                        pointer-events: none; opacity: 0; visibility: hidden;
+                        transition: opacity .25s, visibility .25s; }
+  #room .history-card.show { pointer-events: auto; opacity: 1; visibility: visible; }
+  .history-card .history-title { font-size: 15px; font-weight: 600; color: var(--ghost);
+                                 letter-spacing: .04em; margin-bottom: 6px; }
+  .history-card .history-row { display: flex; justify-content: space-between; gap: 10px; }
+  .history-card .history-k { color: #b4b4c8; }
+  .history-card .history-v { color: #e8e8f0; text-align: right; font-variant-numeric: tabular-nums; }
+  .history-card .history-last { margin-top: 6px; color: #e8e8f0; overflow-wrap: anywhere; }
+  body.reduced-motion #room .history-card { transition: none; }
+  @media (prefers-reduced-motion: reduce) { #room .history-card { transition: none; } }
+
+  /* Candle vignette (Req 12): fixed, click-through, above page content but below
+     #calib-overlay (100), #alarm-overlay (200) and #alert-bar (300). Opacity is nudged
+     by JS (base 0.55, +/-0.08, gated by flickerGate). The red vignette is a separate
+     layer, so #alarm-overlay and its 0.5s flash are untouched. */
+  #vignette, #vignette-red { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+  #vignette { opacity: .55;
+              background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.85) 100%); }
+  #vignette-red { opacity: 0; transition: opacity .4s ease;
+                  background: radial-gradient(ellipse at center, transparent 50%, rgba(255,20,50,.55) 100%); }
+  body.alarm-state #vignette-red { opacity: .6; }
+  /* Opening sequence (Req 30): a dark screen with ~1 s of static, then a fade to the room.
+     Shown by JS only on the first load of a browser session; click-through, under #calib-overlay
+     (100), #alarm-overlay (200) and #alert-bar (300). Never shown under Reduced_Motion (Req 7.2). */
+  #opening-overlay { position: fixed; inset: 0; z-index: 90; background: #050508;
+                     opacity: 1; transition: opacity .6s ease; }
+  #opening-overlay[hidden] { display: none; }
+  #opening-overlay.fade { opacity: 0; }
+  #opening-overlay::before { content: ""; position: absolute; inset: 0; opacity: .5;
+    background: repeating-linear-gradient(0deg, rgba(200,200,230,.22) 0 1px, transparent 1px 3px),
+                repeating-linear-gradient(90deg, rgba(200,200,230,.12) 0 1px, transparent 1px 4px);
+    animation: opening-static .12s steps(3) infinite; }
+  @keyframes opening-static { 0% { background-position: 0 0, 0 0; } 100% { background-position: 0 9px, 7px 0; } }
+  @media (prefers-reduced-motion: reduce) { #opening-overlay { display: none !important; } }
+
+  /* Flickering room light (Req 16): a warm glow inside #room, decor layer (z-index 1), click-through.
+     Dim (opacity 0) while no link is active; .lit brightens it. JS adds .dip for ~70 ms at most
+     3 times per second (flickerGate). Going dim uses the 1.2 s transition, inside the 2 s limit. */
+  #room .room-light { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+                      transition: opacity 1.2s ease;
+                      background: radial-gradient(ellipse at 50% 40%, rgba(255,196,120,.16) 0%,
+                                  rgba(255,170,90,.07) 45%, transparent 80%); }
+  #room .room-light.lit { opacity: 1; transition: opacity .4s ease; }
+  #room .room-light.lit.dip { opacity: .45; transition: opacity 60ms linear; }
+  body.reduced-motion #room .room-light.lit.dip { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { #room .room-light.lit.dip { opacity: 1; } }
+
+  /* Candle cursor (Req 25, 8.3): a darkening layer over the furniture and cobwebs with a soft hole
+     of light at the pointer (--cx/--cy, px inside #room, set by JS). It sits at z-index 1 but after
+     the furniture and cobwebs in DOM order, so it paints above them and below #links, .board (2)
+     and .ghost (3), which stay fully visible. Created by JS only on hover devices; the
+     (hover: none) gate hides it too. Opacity 0 (normal dim level) until the pointer is in #room. */
+  #room .candle-glow { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+                       transition: opacity .35s ease;
+                       background: radial-gradient(circle 150px at var(--cx, 50%) var(--cy, 50%),
+                                   transparent 0, transparent 45%, rgba(2,2,4,.82) 100%); }
+  #room .candle-glow.lit { opacity: 1; }
+  body.reduced-motion #room .candle-glow { transition: none; }
+  .epitaph-note { font-size: max(12px, .85em); }
+
+  /* ── Motion and touch gates (JS adds body.reduced-motion once at load) ── */
+  body.reduced-motion .fog, body.reduced-motion .vignette, body.reduced-motion .lightning,
+  body.reduced-motion .bat, body.reduced-motion #opening-overlay { animation: none; }
+  body.reduced-motion .dust, body.reduced-motion .bat, body.reduced-motion .lightning,
+  body.reduced-motion #opening-overlay { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .fog, .vignette, .lightning, .bat { animation: none; }
+    .dust, .bat, .lightning, #opening-overlay { display: none; }
+  }
+  @media (hover: none) { .eyes, .candle-glow { display: none !important; } }
+
   /* ── Animations ───────────────────────────────────────────────────── */
+  /* White flash over #room on entering Fall_State (Req 13.1): one 350 ms burst, hidden under Reduced_Motion. */
+  #room .lightning { position: absolute; inset: 0; background: #fff; opacity: 0; display: block; }
+  #room .lightning.flash { animation: thunder-flash .35s ease-out 1; }
+  body.reduced-motion #room .lightning { display: none; }
+  @media (prefers-reduced-motion: reduce) { #room .lightning { display: none; } }
+  @keyframes thunder-flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+  /* Bats on a fall (Req 27): inline-SVG silhouettes cross #room once, decor layer z-index 50,
+     click-through (rule above), removed by JS within BAT_MAX_MS; hidden under Reduced_Motion. */
+  #room .bat { position: absolute; left: -48px; top: var(--y, 20%); width: 40px; height: 18px;
+               color: #140a14; filter: drop-shadow(0 0 3px rgba(255, 90, 90, .6));
+               animation: bat-cross var(--dur, 3.4s) linear var(--delay, 0s) 1 both; }
+  #room .bat svg { display: block; width: 100%; height: 100%; fill: currentColor;
+                   transform-origin: 50% 60%; animation: bat-flap .16s ease-in-out infinite alternate; }
+  @keyframes bat-cross {
+    0%   { left: -48px; margin-top: 0; }
+    25%  { margin-top: -16px; }
+    50%  { margin-top: 6px; }
+    75%  { margin-top: -12px; }
+    100% { left: calc(100% + 48px); margin-top: 0; }
+  }
+  @keyframes bat-flap { from { transform: scaleY(1); } to { transform: scaleY(.35); } }
+  /* Board dropout glitch (Req 28): a board no key has mentioned for 3 s gets crawling static on
+     its marker and its links. Under Reduced_Motion the same board is only dimmed, with no
+     animation (Req 28.5, 7.2). All of it is click-through. */
+  #room .board.glitch { color: #8a8aa6; border-color: #6a6a88; border-style: dashed;
+                        overflow: hidden; pointer-events: none; }
+  #room .board.glitch::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(220,220,255,.28) 0 1px, transparent 1px 3px),
+                repeating-linear-gradient(90deg, rgba(220,220,255,.14) 0 1px, transparent 1px 4px);
+    animation: board-static .4s steps(4) infinite; }
+  #links line.glitch, #links line.glitch.on { stroke: #8a8aa6; stroke-width: .5;
+    stroke-dasharray: .3 .9 .8 .5; pointer-events: none; animation: link-static .5s steps(5) infinite; }
+  @keyframes board-static { 0% { background-position: 0 0, 0 0; } 100% { background-position: 0 12px, 8px 0; } }
+  @keyframes link-static { to { stroke-dashoffset: -2.5; } }
+  body.reduced-motion #room .board.glitch, body.reduced-motion #links line.glitch { opacity: .4; }
+  body.reduced-motion #room .board.glitch::after, body.reduced-motion #links line.glitch { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #room .board.glitch, #links line.glitch { opacity: .4; }
+    #room .board.glitch::after, #links line.glitch { animation: none; }
+  }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
   @keyframes flash { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
 </style>
@@ -196,6 +492,9 @@
 <body>
 
 <div id="alarm-overlay"></div>
+<div id="opening-overlay" hidden aria-hidden="true"></div>
+<div id="vignette" class="vignette"></div>
+<div id="vignette-red" class="vignette"></div>
 
 <div id="alert-bar">
   <span id="alert-text"></span>
@@ -204,7 +503,16 @@
 </div>
 
 <div id="calib-overlay">
-  <div style="font-size:3rem">🕯</div>
+  <svg id="calib-ritual" viewBox="-100 -100 200 200" aria-hidden="true">
+    <circle class="circle" r="84"/>
+    <path id="calib-star" pathLength="100"
+          d="M0,-70 L41.14,56.63 L-66.57,-21.63 L66.57,-21.63 L-41.14,56.63 Z"/>
+    <g class="candle" transform="translate(0,-84)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
+    <g class="candle" transform="translate(79.89,-25.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
+    <g class="candle" transform="translate(49.37,67.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
+    <g class="candle" transform="translate(-49.37,67.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
+    <g class="candle" transform="translate(-79.89,-25.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
+  </svg>
   <div id="calib-countdown">60</div>
   <div id="calib-label">Exorcising the room… stand clear</div>
 </div>
@@ -214,7 +522,7 @@
   <!-- ── Header ─────────────────────────────────────────────────────── -->
   <header>
     <span style="font-size:1.6rem">👻</span>
-    <h1>Grandma Ghost</h1>
+    <h1 id="title">Grandma Ghost</h1>
     <span id="status-badge">idle</span>
     <button class="btn btn-ghost" id="sound-btn" title="Browsers keep a page silent until you click it">🔇 Enable sound</button>
     <span id="demo-note">recorded demo</span>
@@ -234,6 +542,22 @@
   <div class="panel" id="floor-panel">
     <div class="panel-title">Haunted floor plan</div>
     <div id="room">
+      <div class="fog fog-a"></div>
+      <div class="fog fog-b"></div>
+      <i class="dust" style="--x:6%;--s:2px;--d:18s;--delay:-2s"></i>
+      <i class="dust" style="--x:14%;--s:3px;--d:24s;--delay:-11s"></i>
+      <i class="dust" style="--x:22%;--s:2px;--d:20s;--delay:-6s"></i>
+      <i class="dust" style="--x:31%;--s:3px;--d:27s;--delay:-17s"></i>
+      <i class="dust" style="--x:40%;--s:2px;--d:19s;--delay:-9s"></i>
+      <i class="dust" style="--x:48%;--s:2px;--d:23s;--delay:-14s"></i>
+      <i class="dust" style="--x:57%;--s:3px;--d:26s;--delay:-4s"></i>
+      <i class="dust" style="--x:65%;--s:2px;--d:21s;--delay:-19s"></i>
+      <i class="dust" style="--x:73%;--s:2px;--d:25s;--delay:-8s"></i>
+      <i class="dust" style="--x:81%;--s:3px;--d:22s;--delay:-13s"></i>
+      <i class="dust" style="--x:89%;--s:2px;--d:28s;--delay:-21s"></i>
+      <i class="dust" style="--x:95%;--s:2px;--d:20s;--delay:-1s"></i>
+      <div class="room-light" id="room-light"></div>
+      <div class="lightning" id="lightning"></div>
       <svg id="links" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
       <div class="board" data-board="A">A</div>
       <div class="board" data-board="B">B</div>
@@ -249,12 +573,19 @@
         <img class="sprite cyan" src="ghost.png" alt="second ghost">
         <img class="sprite red"  src="ghost-red.png" alt="">
       </div>
+      <!-- the ghost's speech bubble (Req 24): text only, shown for 4 s on a state change -->
+      <div class="speech-bubble" id="speech-bubble" aria-live="polite"></div>
+      <!-- séance card (Req 29): a title card on state changes, replay mode only -->
+      <div class="seance-card" id="seance-card" aria-hidden="true"></div>
+      <!-- haunting history card (Req 26): opened by clicking a visible ghost -->
+      <div class="history-card" id="history-card" role="dialog" aria-label="Haunting history"></div>
     </div>
   </div>
 
   <!-- ── Waveform ────────────────────────────────────────────────────── -->
   <div class="panel" id="wave-panel">
     <div class="panel-title">Live motion scores</div>
+    <div class="spirit-dial" aria-hidden="true"><div id="spirit-needle"></div></div>
     <div id="wave-list"></div>
   </div>
 
@@ -273,8 +604,164 @@
 <script src="demo-player.js"></script>
 <script>
 // ── WebSocket connection ──────────────────────────────────────────────────────
+// Motion and touch gates, read once at load (Req 7.2, 8.3).
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HAS_HOVER      = window.matchMedia('(hover: hover)').matches;
+if (REDUCED_MOTION) document.body.classList.add('reduced-motion');
 const WS_PORT = 8765;
 let ws, wsRetryMs = 1000;
+
+// ── Pure helpers (no DOM, no audio) ───────────────────────────────────────────
+const FURNITURE = {
+  bed:    {x:0.08, y:0.70, w:0.30, h:0.22},
+  chair:  {x:0.80, y:0.75, w:0.14, h:0.18},
+  window: {x:0.40, y:0.04, w:0.20, h:0.10},
+};
+
+function duckedGain(roomState, baseGain) {
+  return (roomState === 'fall' || roomState === 'possible_fall') ? baseGain * 0.05 : baseGain;
+}
+
+function occupancyMultiplier(roomState) {
+  return roomState === 'empty' ? 1.0 : 2.0;
+}
+
+function ambientFreqGuard(freq) {
+  const bad = [440, 660, 880];
+  let f = freq;
+  for (let i = 0; i < 1000 && bad.some(b => Math.abs(f - b) <= 1); i++) f += 2;
+  return f;
+}
+
+function clampBand(score, maxScore) {
+  const unit = v => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+  const s = Number.isFinite(score) ? score : 0;
+  const r = (Number.isFinite(maxScore) && maxScore > 0) ? unit(s / maxScore) : 0;
+  return { width: r, brightness: r };
+}
+
+function needleValue(scores, maxScore) {
+  const vals = (scores || []).filter(Number.isFinite);
+  if (!vals.length || !(maxScore > 0)) return 0;
+  const v = Math.max(...vals) / maxScore;
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
+}
+
+function bpmFor(score, maxScore) {
+  if (!Number.isFinite(score) || !(maxScore > 0)) return 50;
+  const r = Math.min(1, Math.max(0, score / maxScore));
+  return Math.min(120, Math.max(50, 50 + 70 * r));
+}
+
+function flickerGate(history, now, windowMs, maxPerWindow) {
+  const kept = (history || []).filter(t => t >= now - windowMs);
+  if (kept.length < maxPerWindow) return { allow: true, history: kept.concat(now) };
+  return { allow: false, history: kept };
+}
+
+function muteReducer(state, click) {
+  if (!state.gateOn) return { gateOn: true, muted: state.muted };
+  return { gateOn: true, muted: !state.muted };
+}
+
+// Ghost mood (Req 22). Speed is the distance moved in Room_Coordinates between two ticks.
+// Under 0.05 the ghost is calm, at 0.15 or more it is agitated; in between it keeps its last
+// calm/agitated mood so it does not flicker. A ghost with no previous position is calm.
+const MOOD_CALM_BELOW = 0.05;
+const MOOD_AGITATED_AT = 0.15;
+function moodFor(prevXY, xy, down, prevMood) {
+  if (down) return 'down';
+  if (!prevXY || !xy) return 'calm';
+  const speed = Math.hypot(xy.x - prevXY.x, xy.y - prevXY.y);
+  if (!Number.isFinite(speed)) return 'calm';
+  if (speed < MOOD_CALM_BELOW) return 'calm';
+  if (speed >= MOOD_AGITATED_AT) return 'agitated';
+  return prevMood === 'agitated' ? 'agitated' : 'calm';
+}
+
+function zoneNameAt(xy, furniture) {
+  if (!xy) return null;
+  for (const name of Object.keys(furniture)) {
+    const z = furniture[name];
+    if (xy.x >= z.x && xy.x <= z.x + z.w && xy.y >= z.y && xy.y <= z.y + z.h) return name;
+  }
+  return null;
+}
+
+function epitaphFor(event, lastGhostXY, furniture, hhmm) {
+  if (event.kind === 'fall' || event.kind === 'possible_fall') {
+    const zone = zoneNameAt(lastGhostXY, furniture);
+    if (zone) return { epitaph: `Fell near the ${zone}, ${hhmm}`, secondary: event.text };
+  }
+  return { epitaph: event.text, secondary: null };
+}
+
+// Haunting history card (Req 26.1, 26.2, 26.4). events is oldest first, exactly the
+// tombstones this page has received; nothing is fetched. Movements are "moving" events,
+// falls are "fall" events, alerts are possible falls and inactivity alerts.
+const HISTORY_EMPTY_TEXT = "Nothing has happened yet.";
+const HISTORY_ALERT_KINDS = ["possible_fall", "inactive", "inactive_too_long"];
+function historySummary(events) {
+  const list = Array.isArray(events) ? events.filter(e => e && typeof e === "object") : [];
+  if (!list.length) return { empty: true, text: HISTORY_EMPTY_TEXT };
+  const timeOf = e => {
+    if (typeof e.ts === "string" && e.ts) return e.ts;
+    const m = String(e.text || "").match(/(\d{1,2}:\d{2})\s*$/);
+    return m ? m[1] : "unknown";
+  };
+  let movements = 0, falls = 0, alerts = 0;
+  list.forEach(e => {
+    if (e.kind === "moving") movements++;
+    else if (e.kind === "fall") falls++;
+    else if (HISTORY_ALERT_KINDS.includes(e.kind)) alerts++;
+  });
+  const last = list[list.length - 1];
+  return { empty: false, first: timeOf(list[0]), movements, falls, alerts,
+           last: String(last.text || last.note || last.kind || "") };
+}
+
+function boardGlitched(now, lastSeenMs, thresholdMs) {
+  return now - lastSeenMs > thresholdMs;
+}
+
+function shouldSkipOpening(o) {
+  return !!(o.hasSpeedParam || o.reducedMotion || o.alreadyShownThisSession);
+}
+
+// ── Opening sequence (Req 30) ─────────────────────────────────────────────────
+// First load of a browser session: ~1 s of static on a dark screen, then a fade to the room.
+// Skipped for ?speed= checks, Reduced_Motion and reloads in the same session. The overlay is
+// click-through and only changes its own visibility, so hub and demo messages are handled
+// underneath it as usual. A click anywhere ends it at once; the capture-phase listener does not
+// stop propagation, so unlockSound() and the clicked button still get the same click.
+const OPENING_KEY = "gg_opening_shown";
+const OPENING_STATIC_MS = 1000;
+const OPENING_FADE_MS = 600;
+let openingShown = false;
+(function openingSequence() {
+  const el = document.getElementById("opening-overlay");
+  let seen = false;
+  try { seen = sessionStorage.getItem(OPENING_KEY) === "1"; } catch (e) { /* storage blocked */ }
+  try { sessionStorage.setItem(OPENING_KEY, "1"); } catch (e) { /* storage blocked */ }
+  const skip = shouldSkipOpening({
+    hasSpeedParam: new URLSearchParams(location.search).has("speed"),
+    reducedMotion: REDUCED_MOTION,
+    alreadyShownThisSession: seen,
+  });
+  if (skip || !el) return;
+  openingShown = true;
+  el.hidden = false;
+  const timers = [];
+  const end = () => {
+    timers.forEach(clearTimeout);
+    el.hidden = true;
+    el.classList.remove("fade");
+    document.removeEventListener("click", end, true);
+  };
+  timers.push(setTimeout(() => el.classList.add("fade"), OPENING_STATIC_MS));
+  timers.push(setTimeout(end, OPENING_STATIC_MS + OPENING_FADE_MS));
+  document.addEventListener("click", end, true);
+})();
 
 function connect() {
   ws = new WebSocket(`ws://${location.hostname}:${WS_PORT}`);
@@ -306,20 +793,31 @@ let sirenNodes = [];            // oscillators of the siren that is playing, so 
 
 function soundOn() { return !!audioCtx && audioCtx.state === "running"; }
 
+// Sound_Gate as it was before the current click's unlockSound() ran. #sound-btn reads it
+// so the click that first unlocks sound never also toggles the ambience mute (Req 20.5).
+let soundGateBeforeClick = false;
+
+const SOUND_BTN_TIP_LOCKED = "Browsers keep a page silent until you click it. Muting ambience later never silences the fall siren.";
+const SOUND_BTN_TIP_ON     = "Click to turn the ambience off. Muting never silences the fall siren.";
+const SOUND_BTN_TIP_MUTED  = "Click to turn the ambience back on. Muting never silences the fall siren.";
+
 function updateSoundBtn() {
   const b = document.getElementById("sound-btn");
   const on = soundOn();
   b.classList.toggle("on", on);
-  b.textContent = on ? "🔊 Sound on" : "🔇 Enable sound";
+  b.textContent = !on ? "🔇 Enable sound" : (ambienceMuted ? "🔈 Ambience off" : "🔊 Sound on");
+  b.title = !on ? SOUND_BTN_TIP_LOCKED : (ambienceMuted ? SOUND_BTN_TIP_MUTED : SOUND_BTN_TIP_ON);
   // nag while an alarm is showing and the browser is still keeping the page silent
   b.classList.toggle("nag", !on && alarmActive);
 }
 
 function unlockSound() {
+  soundGateBeforeClick = soundOn();
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const p = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
-    p.then(updateSoundBtn, updateSoundBtn);
+    const after = () => { updateSoundBtn(); syncDrone(); };
+    p.then(after, updateSoundBtn);
   } catch (err) {
     console.warn("Audio:", err);
   }
@@ -328,40 +826,528 @@ function unlockSound() {
 // capture phase: runs before the button's own handler, so Acknowledge can stop the siren after
 document.addEventListener("click", unlockSound, true);
 
+// ── Ambient audio bus (separate from the siren path) ──────────────────────────
+// Ambient_Gain goes straight to the destination; the siren never touches it, and
+// muting or ducking ambience never changes the siren level.
+const AMBIENT_BASE_GAIN = 0.15;
+let ambientGainNode = null;     // created lazily by getAmbientGain()
+let ambienceMuted   = false;
+let ambientDucked   = false;    // true while the room is in Alarm_State
+let ambientTails    = [];       // [{src, gain}] sounds with a tail, stopped by Acknowledge
+
+function baseAmbientGain() {
+  return ambienceMuted ? 0 : AMBIENT_BASE_GAIN * occupancyMultiplier(currentState);
+}
+
+function getAmbientGain() {
+  if (!soundOn()) return null;
+  if (!ambientGainNode || ambientGainNode.context !== audioCtx) {
+    ambientGainNode = audioCtx.createGain();
+    ambientGainNode.gain.value = duckedGain(currentState, baseAmbientGain());
+    ambientGainNode.connect(audioCtx.destination);
+  }
+  return ambientGainNode;
+}
+
+// Single entry for every ambient scheduling call: Sound_Gate, then try/catch warn.
+// fn receives (ctx, ambientGainNode) and may return a value, passed back to the caller.
+function ambientPlay(fn) {
+  if (!soundOn()) return null;
+  try {
+    const bus = getAmbientGain();
+    return bus ? fn(audioCtx, bus) : null;
+  } catch (err) {
+    console.warn("Audio:", err);
+    return null;
+  }
+}
+
+// Mono white-noise buffer. AudioBufferSourceNode plays once, so create a fresh
+// source from this buffer for every playback.
+function makeNoiseBuffer(durationS) {
+  const len = Math.max(1, Math.floor(audioCtx.sampleRate * durationS));
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+// Register a sound that has a tail (rumble, static, whoosh) so Acknowledge can cut it.
+function trackAmbientTail(src, gain) {
+  const entry = { src, gain };
+  ambientTails.push(entry);
+  src.addEventListener("ended", () => { ambientTails = ambientTails.filter(e => e !== entry); });
+}
+
+// Fade tails out and stop them within 300 ms (100 ms ramp + 150 ms stop).
+function stopAmbientTails() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  ambientTails.forEach(({ src, gain }) => {
+    try {
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + 0.1);
+      src.stop(t + 0.15);
+    } catch (e) {}
+  });
+  ambientTails = [];
+}
+
+// Fast ramp down on entering Alarm_State, ramp back up within 2 s on leaving.
+function applyDucking(roomState) {
+  const alarm = roomState === "fall" || roomState === "possible_fall";
+  const entering = alarm && !ambientDucked;
+  const changed = alarm !== ambientDucked;
+  ambientDucked = alarm;
+  if (!changed && !ambientGainNode) return;
+  ambientPlay((ctx, bus) => {
+    const t = ctx.currentTime;
+    bus.gain.cancelScheduledValues(t);
+    bus.gain.setValueAtTime(bus.gain.value, t);
+    // muted: stay at 0 (fast), so a tick never stretches the mute into a 2 s fade
+    bus.gain.linearRampToValueAtTime(duckedGain(roomState, baseAmbientGain()),
+                                     t + (entering || ambienceMuted ? 0.05 : 2));
+  });
+}
+
+// ── Ambient drone ─────────────────────────────────────────────────────────────
+// Two detuned sines (~55 and ~58 Hz) through a lowpass into Ambient_Gain. The occupancy
+// boost (occupancyMultiplier) and the alarm ducking are applied on the bus by
+// applyDucking(), so the drone follows both without a second multiplier here.
+const DRONE_LEVEL = 0.6;
+let droneNodes = null;          // {oscs, gain} while the drone is playing
+
+function startDrone() {
+  if (droneNodes) return;
+  ambientPlay((ctx, bus) => {
+    const t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 180;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(DRONE_LEVEL, t + 1.5);
+    lp.connect(gain);
+    gain.connect(bus);
+    const oscs = [55, 58].map(f => {
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = ambientFreqGuard(f);   // set before start() so Sound_Check reads 55/58, not the 440 default
+      o.connect(lp);
+      o.start(t);
+      return o;
+    });
+    droneNodes = { oscs, gain };
+  });
+}
+
+// Fade to silence in 0.5 s and stop the oscillators, well inside the 1 s limit.
+function stopDrone() {
+  if (!droneNodes) return;
+  const { oscs, gain } = droneNodes;
+  droneNodes = null;
+  try {
+    const t = audioCtx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.5);
+    oscs.forEach(o => { try { o.stop(t + 0.6); } catch (e) {} });
+  } catch (err) {
+    console.warn("Audio:", err);
+  }
+}
+
+// Drone plays only while sound is on and ambience is not muted.
+function syncDrone() {
+  if (soundOn() && !ambienceMuted) startDrone();
+  else stopDrone();
+}
+
+// ── Ghost sound events (Req 19) ───────────────────────────────────────────────
+// Whoosh, footsteps and heartbeat all go through Ambient_Gain, so applyDucking()
+// takes them to 5% in Alarm_State and the mute sets them to 0. Whoosh and footsteps are
+// filtered noise (no oscillator). The heartbeat thumps are low sines (~60 Hz falling to ~38 Hz)
+// passed through ambientFreqGuard(), so nothing sits on 440, 660 or 880 Hz.
+const WHOOSH_JUMP   = 0.25;     // Room_Coordinates moved between two ticks that earns a whoosh
+const GLIDE_EPS     = 0.005;    // smaller moves are jitter, not gliding
+const GLIDE_HOLD_MS = 1200;     // a ghost counts as gliding this long after its last move
+const FOOTSTEP_MS   = 400;      // 2.5 steps per second, under the 3 per second limit
+const HEARTBEAT_EPS_BPM = 1;    // reschedule the heartbeat only when the rate moves more than this
+const ambientTimers = { heartbeat: null, footsteps: null };
+let heartbeatBpm = 0;           // rate the heartbeat timer is running at
+let lastBeatAt = 0;             // performance.now() of the last beat, so a new rate keeps the phase
+let soundMaxScore = 0;          // highest score of the latest tick
+const soundPrevXY = [null, null];  // ghost positions at the previous tick, null when not shown
+const lastGlideAt = [0, 0];
+
+function playWhoosh() {
+  if (!soundOn() || ambienceMuted) return;
+  ambientPlay((ctx, bus) => {
+    const t = ctx.currentTime, dur = 0.7;
+    const src = ctx.createBufferSource();
+    src.buffer = makeNoiseBuffer(dur + 0.05);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(ambientFreqGuard(300), t);
+    bp.frequency.exponentialRampToValueAtTime(ambientFreqGuard(1200), t + dur * 0.45);
+    bp.frequency.exponentialRampToValueAtTime(ambientFreqGuard(350), t + dur);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.35, t + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(bus);
+    trackAmbientTail(src, gain);     // Acknowledge cuts it within 300 ms
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  });
+}
+
+// One faint footstep: 60 ms of lowpassed noise.
+function playFootstepTick() {
+  if (!soundOn() || ambienceMuted) return;
+  ambientPlay((ctx, bus) => {
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = makeNoiseBuffer(0.08);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = ambientFreqGuard(260);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.3, t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    src.connect(lp);
+    lp.connect(gain);
+    gain.connect(bus);
+    trackAmbientTail(src, gain);
+    src.start(t);
+    src.stop(t + 0.07);
+  });
+}
+
+// One heartbeat: two low thumps, the second softer ("lub-dub").
+function playHeartbeatTick() {
+  if (!soundOn() || ambienceMuted) return;
+  ambientPlay((ctx, bus) => {
+    const t0 = ctx.currentTime;
+    [[0, 0.5], [0.22, 0.35]].forEach(([dt, peak]) => {
+      const t = t0 + dt;
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = ambientFreqGuard(60);   // set before start() so Sound_Check reads 60
+      o.frequency.setValueAtTime(ambientFreqGuard(60), t);
+      o.frequency.exponentialRampToValueAtTime(ambientFreqGuard(38), t + 0.15);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g);
+      g.connect(bus);
+      trackAmbientTail(o, g);
+      o.start(t);
+      o.stop(t + 0.2);
+    });
+  });
+}
+
+// (Re)start the heartbeat at a new rate. The next beat lands one new period after
+// the last beat, so a rate change never skips or doubles a beat.
+function scheduleHeartbeat(bpm) {
+  if (ambientTimers.heartbeat !== null) clearTimeout(ambientTimers.heartbeat);
+  heartbeatBpm = bpm;
+  const period = 60000 / bpm;
+  const wait = lastBeatAt ? Math.max(0, lastBeatAt + period - performance.now()) : 0;
+  const beat = () => {
+    lastBeatAt = performance.now();
+    playHeartbeatTick();
+    ambientTimers.heartbeat = setTimeout(beat, 60000 / heartbeatBpm);
+  };
+  ambientTimers.heartbeat = setTimeout(beat, wait);
+}
+
+function stopHeartbeat() {
+  if (ambientTimers.heartbeat !== null) clearTimeout(ambientTimers.heartbeat);
+  ambientTimers.heartbeat = null;
+  heartbeatBpm = 0;
+  lastBeatAt = 0;
+}
+
+function ghostGliding(now) {
+  return lastGlideAt.some((at, i) => soundPrevXY[i] && at && now - at < GLIDE_HOLD_MS);
+}
+
+function startFootsteps() {
+  if (ambientTimers.footsteps !== null) return;
+  ambientTimers.footsteps = setInterval(() => {
+    if (currentState === "empty" || !ghostGliding(performance.now())) { stopFootsteps(); return; }
+    playFootstepTick();
+  }, FOOTSTEP_MS);
+}
+
+function stopFootsteps() {
+  if (ambientTimers.footsteps !== null) clearInterval(ambientTimers.footsteps);
+  ambientTimers.footsteps = null;
+}
+
+// Called with the same ghosts and room_state that renderRoom() gets. scores is the
+// tick's score map, or null for messages without scores (the last maximum is kept).
+function ghostSounds(ghosts, roomState, scores) {
+  const shown = roomState === "empty" ? [] : (ghosts || []);
+  const now = performance.now();
+  let whoosh = false;
+  [0, 1].forEach(i => {
+    const g = shown[i];
+    if (!g) { soundPrevXY[i] = null; lastGlideAt[i] = 0; return; }
+    const prev = soundPrevXY[i];
+    const d = prev ? Math.hypot(g.x - prev.x, g.y - prev.y) : Infinity;
+    if (d > WHOOSH_JUMP) whoosh = true;          // appeared (no previous position) or jumped
+    if (prev && d > GLIDE_EPS) lastGlideAt[i] = now;
+    soundPrevXY[i] = { x: g.x, y: g.y };
+  });
+  if (scores) {
+    const vals = Object.values(scores).filter(Number.isFinite);
+    soundMaxScore = vals.length ? Math.max(...vals) : 0;
+  }
+
+  if (roomState === "empty" || !soundOn() || ambienceMuted) {
+    stopHeartbeat();
+    stopFootsteps();
+    return;
+  }
+  if (whoosh) playWhoosh();
+  const bpm = bpmFor(soundMaxScore, MAX_SCORE);
+  if (ambientTimers.heartbeat === null || Math.abs(bpm - heartbeatBpm) > HEARTBEAT_EPS_BPM) {
+    scheduleHeartbeat(bpm);
+  }
+  if (ghostGliding(now)) startFootsteps();
+}
+
+// ── Thunder, lightning and rumble on a fall (Req 13) ──────────────────────────
+// Fires once on entering Fall_State. thunderDone is cleared only when the state leaves
+// Alarm_State, so possible_fall -> fall (or fall <-> possible_fall) never repeats it.
+// The rumble is lowpassed noise from makeNoiseBuffer(), never an oscillator (Req 13.5),
+// and goes through Ambient_Gain like every ambient sound.
+// Alarm ducking sets Ambient_Gain to 5% of its level, so the rumble's own gain is scaled
+// up by the bus gain it will actually meet. Target output is RUMBLE_OUT_RMS, about 0.06
+// (peaks near 0.25), under the siren's 0.3 peak sine (about 0.21 rms): audible, never louder.
+const RUMBLE_OUT_RMS = 0.06;
+const RUMBLE_NOISE_RMS = 0.055;  // approx. rms of white noise after the 140 Hz lowpass
+const RUMBLE_DECAY_S = 2.5;      // must stay >= 1.5 (Req 13.2)
+const FLASH_MS = 350;            // must stay <= 400 (Req 13.1)
+let thunderDone = false;
+
+function playLightning() {
+  if (REDUCED_MOTION) return;                       // Req 13.4
+  const el = document.getElementById("lightning");
+  if (!el) return;
+  el.classList.remove("flash");
+  void el.offsetWidth;                              // restart the animation
+  el.classList.add("flash");
+  setTimeout(() => el.classList.remove("flash"), FLASH_MS + 50);
+}
+
+function playRumble() {
+  if (ambienceMuted) return;                        // Req 13.2
+  ambientPlay((ctx, bus) => {                       // ambientPlay applies the soundOn() gate
+    const t = ctx.currentTime;
+    const busTarget = Math.max(duckedGain(currentState, baseAmbientGain()), 0.005);
+    const peak = RUMBLE_OUT_RMS / (busTarget * RUMBLE_NOISE_RMS);
+    const src = ctx.createBufferSource();
+    src.buffer = makeNoiseBuffer(RUMBLE_DECAY_S + 0.2);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(140, t);
+    lp.frequency.exponentialRampToValueAtTime(60, t + RUMBLE_DECAY_S);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(peak, t + 0.06);
+    gain.gain.exponentialRampToValueAtTime(peak * 0.0005, t + RUMBLE_DECAY_S);
+    src.connect(lp);
+    lp.connect(gain);
+    gain.connect(bus);
+    trackAmbientTail(src, gain);                    // Acknowledge cuts it within 300 ms
+    src.start(t);
+    src.stop(t + RUMBLE_DECAY_S + 0.1);
+  });
+}
+
+function thunderOnFall(prev, state) {
+  const isAlarm = state === "fall" || state === "possible_fall";
+  if (!isAlarm) { thunderDone = false; return; }
+  if (state !== "fall" || prev === "fall" || thunderDone) return;
+  thunderDone = true;
+  playLightning();
+  playBats();
+  playRumble();
+}
+
+// ── Bats on a fall (Req 27) ───────────────────────────────────────────────────
+// Called only from thunderOnFall(), so it shares thunderDone: one crossing per alarm.
+// Inline SVG, no image file (27.1). Every bat is gone after BAT_MAX_MS (27.2); the
+// longest flight (delay + duration) ends before that. None under Reduced_Motion (27.3).
+const BAT_COUNT = 3;
+const BAT_MAX_MS = 5000;         // must stay < 6000 (Req 27.2)
+const BAT_SVG = '<svg viewBox="0 0 40 18" aria-hidden="true"><path d="M20 6c1-2 2-3 2-3l1 3c3-1 6 1 8 '
+  + '-2 1 3 4 4 9 4-3 1-5 4-6 7-2-2-5-2-7 0-1-2-3-3-5-2-1 2-2 3-2 3s-1-1-2-3c-2-1-4 0-5 2-2-2-5-2-7 '
+  + '0-1-3-3-6-6-7 5 0 8-1 9-4 2 3 5 1 8 2l1-3s1 1 2 3z"/></svg>';
+let batTimer = null;
+
+function playBats() {
+  if (REDUCED_MOTION || document.body.classList.contains("reduced-motion")) return;
+  const room = document.getElementById("room");
+  if (!room) return;
+  room.querySelectorAll(".bat").forEach(b => b.remove());
+  clearTimeout(batTimer);
+  for (let i = 0; i < BAT_COUNT; i++) {
+    const bat = document.createElement("span");
+    bat.className = "bat";
+    bat.setAttribute("aria-hidden", "true");
+    bat.style.setProperty("--y", (14 + i * 11 + Math.random() * 6).toFixed(1) + "%");
+    bat.style.setProperty("--dur", (3.0 + Math.random() * 0.6).toFixed(2) + "s");   // <= 3.6 s
+    bat.style.setProperty("--delay", (i * 0.25).toFixed(2) + "s");                  // <= 0.5 s
+    bat.innerHTML = BAT_SVG;
+    room.appendChild(bat);
+  }
+  batTimer = setTimeout(() => room.querySelectorAll(".bat").forEach(b => b.remove()), BAT_MAX_MS);
+}
+
+// ── Board dropout glitch (Req 28) ─────────────────────────────────────────────
+// Each init/tick's scores keys ("A/CSI-B" mentions A and B) stamp the boards they mention.
+// A board glitches while the mode is live or replay, the latest scores are not empty, none of
+// their keys mention it, and it was last mentioned more than GLITCH_MS ago. A board that has
+// never been mentioned starts its clock at the first non-empty scores. Evaluated on every
+// message and on a GLITCH_CHECK_MS timer, so a returning board clears within 1 s (28.3).
+const GLITCH_MS = 3000;
+const GLITCH_CHECK_MS = 500;
+const GLITCH_BOARDS = ["A", "B", "C", "D"];
+const boardLastSeen = {};          // board -> performance.now() of the last scores mentioning it
+let boardsInLatest = new Set();    // boards mentioned by the latest scores
+let latestScoresEmpty = true;
+const boardGlitchOn = {};
+
+function boardsMentioned(keys) {
+  const seen = new Set();
+  keys.forEach(k => {
+    const parts = String(k).split("/");
+    const rx = parts[0].trim();
+    const tx = parts[parts.length - 1].trim().replace(/^CSI-/i, "");
+    [rx, tx].forEach(b => { if (GLITCH_BOARDS.includes(b)) seen.add(b); });
+  });
+  return seen;
+}
+
+function trackBoardScores(scores) {
+  const now = performance.now();
+  const keys = Object.keys(scores || {});
+  latestScoresEmpty = keys.length === 0;
+  boardsInLatest = latestScoresEmpty ? new Set() : boardsMentioned(keys);
+  GLITCH_BOARDS.forEach(b => {
+    if (latestScoresEmpty) delete boardLastSeen[b];
+    else if (boardsInLatest.has(b) || !(b in boardLastSeen)) boardLastSeen[b] = now;
+  });
+  updateBoardGlitch();
+}
+
+// A new mode restarts every board's clock at its next scores.
+function resetBoardTracking() {
+  GLITCH_BOARDS.forEach(b => { delete boardLastSeen[b]; });
+  updateBoardGlitch();
+}
+
+function updateBoardGlitch() {
+  const now = performance.now();
+  const watching = (currentMode === "live" || currentMode === "replay") && !latestScoresEmpty;
+  let started = false;
+  GLITCH_BOARDS.forEach(b => {
+    const on = watching && !boardsInLatest.has(b) && b in boardLastSeen
+               && boardGlitched(now, boardLastSeen[b], GLITCH_MS);
+    if (on && !boardGlitchOn[b]) started = true;
+    boardGlitchOn[b] = on;
+  });
+  document.querySelectorAll(".board").forEach(el => {
+    el.classList.toggle("glitch", !!boardGlitchOn[el.dataset.board]);
+  });
+  document.querySelectorAll("#links line").forEach(ln => {
+    const pair = ln.id.replace(/^link-/, "");
+    ln.classList.toggle("glitch", [...pair].some(b => boardGlitchOn[b]));
+  });
+  if (started) playBoardGlitchBurst();   // once per glitch start, however many boards
+}
+setInterval(updateBoardGlitch, GLITCH_CHECK_MS);
+
+// Short static burst: bandpassed noise with a crackling envelope, no oscillator (Req 28.2).
+function playBoardGlitchBurst() {
+  if (!soundOn() || ambienceMuted) return;
+  ambientPlay((ctx, bus) => {
+    const t = ctx.currentTime, dur = 0.4;
+    const src = ctx.createBufferSource();
+    src.buffer = makeNoiseBuffer(dur + 0.05);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 0.9;
+    bp.frequency.value = ambientFreqGuard(2400);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    for (let i = 0; i < 8; i++) gain.gain.setValueAtTime(0.06 + Math.random() * 0.22, t + i * dur / 10);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(bus);
+    trackAmbientTail(src, gain);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  });
+}
+
 // ── Message handler ───────────────────────────────────────────────────────────
 function handleMsg(msg) {
   if (msg.type === "init") {
     lastActive = msg.active_links || [];
     lastGhosts = msg.ghosts || [];
     renderScores(msg.scores || {}, lastActive);
+    setRoomLight(lastActive);
     renderEvents(msg.events || []);
     if (msg.recordings) populateRecordingSelect(msg.recordings);
     setMode(msg.mode || "idle", msg.recording || "");
     applyState(msg.room_state || "empty");
     renderRoom(lastGhosts, msg.room_state || "empty", lastActive);
+    ghostSounds(lastGhosts, msg.room_state || "empty", msg.scores || {});
+    trackBoardScores(msg.scores || {});
     if (msg.calibrating) showCalibOverlay(msg.calib_secs_left);
   } else if (msg.type === "tick") {
     lastActive = msg.active_links || [];
     lastGhosts = msg.ghosts || [];
     renderScores(msg.scores || {}, lastActive);
+    setRoomLight(lastActive);
     applyState(msg.room_state || "empty");
     renderRoom(lastGhosts, msg.room_state || "empty", lastActive);
+    ghostSounds(lastGhosts, msg.room_state || "empty", msg.scores || {});
+    trackBoardScores(msg.scores || {});
   } else if (msg.type === "event") {
     prependEvent(msg.event);
     applyState(msg.room_state || "empty");
     renderRoom(lastGhosts, msg.room_state || "empty", lastActive);
+    ghostSounds(lastGhosts, msg.room_state || "empty", null);
   } else if (msg.type === "mode") {
     setMode(msg.mode, msg.recording || "");
   } else if (msg.type === "calibrating") {
     showCalibOverlay(msg.secs_left);
   } else if (msg.type === "calibrated") {
+    playCalibrationBells();
     hideCalibOverlay();
   }
 }
 
 // ── Status badge ──────────────────────────────────────────────────────────────
 function setMode(mode, recording) {
+  const modeChanged = mode !== currentMode;
   currentMode = mode;
+  if (modeChanged) resetBoardTracking();
+  if (mode !== "replay") hideSeanceCard();      // Req 29.6: no card outside replay
   currentRecording = recording || "";
   document.getElementById("mode-toggle").checked = (mode === "live");
   updateBadge();
@@ -426,8 +1412,107 @@ const toPct = v => MARGIN + v * (100 - 2 * MARGIN);
   }
 })();
 
+// Furniture outlines and cobwebs (Req 15). Each piece is centred on toPct(zone centre), the same
+// mapping the ghosts use, so a ghost at a zone centre sits on the furniture. Percent positions and
+// sizes keep them aligned on resize. Inserted before #links; the CSS z-index scale keeps links,
+// boards and ghosts above them.
+(function drawFurniture() {
+  const room = document.getElementById("room");
+  const before = document.getElementById("links");
+  const span = 100 - 2 * MARGIN;
+  const ART = {
+    bed:    {vb: "0 0 100 56",
+             d: '<rect x="2" y="14" width="96" height="40"/><rect x="2" y="4" width="6" height="50"/>' +
+                '<rect x="12" y="19" width="22" height="14" rx="4"/><path d="M40 22v28M60 22v28M80 22v28"/>'},
+    chair:  {vb: "0 0 100 96",
+             d: '<rect x="22" y="4" width="56" height="40"/><path d="M26 10v28M40 10v28M54 10v28M68 10v28"/>' +
+                '<rect x="18" y="44" width="64" height="12" rx="2"/><path d="M24 56v36M76 56v36"/>'},
+    window: {vb: "0 0 100 100",   // four panes and a crescent moon in the top-left pane
+             d: '<rect x="2" y="2" width="96" height="96" rx="3"/><path d="M50 2v96M2 50h96"/>' +
+                '<path d="M30 20a13 13 0 1 0 12 18a10 10 0 1 1 -12 -18z"/>'},
+  };
+  Object.keys(FURNITURE).forEach(name => {
+    const z = FURNITURE[name], art = ART[name];
+    if (!art) return;
+    const div = document.createElement("div");
+    div.className = "furniture furniture-" + name;
+    div.style.left   = toPct(z.x + z.w / 2) + "%";
+    div.style.top    = toPct(z.y + z.h / 2) + "%";
+    div.style.width  = z.w * span + "%";
+    div.style.height = z.h * span + "%";
+    div.innerHTML = '<svg viewBox="' + art.vb + '" preserveAspectRatio="xMidYMid meet">' + art.d + '</svg>';
+    room.insertBefore(div, before);
+  });
+  const web = '<svg viewBox="0 0 100 100"><path d="M0 0L100 0M0 0L100 100M0 0L0 100M0 0L70 100M0 0L100 70"/>' +
+              '<path d="M30 0Q22 22 0 30M55 0Q40 40 0 55M80 0Q58 58 0 80"/></svg>';
+  ["left", "right"].forEach(side => {
+    const d = document.createElement("div");
+    d.className = "cobweb cobweb-" + side;
+    d.innerHTML = web;
+    room.insertBefore(d, before);
+  });
+})();
+
+// Candle cursor (Req 25, 8.3). Hover devices only (checked once at load). Inserted after the
+// furniture and cobwebs, before #links, so CSS paints it above the decor and below links, boards
+// and ghosts. Its own listeners on #room, not the eyes' window listener: that one is skipped under
+// Reduced_Motion, and the light should still follow the pointer there (it only drops the fade).
+if (HAS_HOVER) {
+  const room = document.getElementById("room");
+  const glow = document.createElement("div");
+  glow.className = "candle-glow";
+  glow.id = "candle-glow";
+  glow.setAttribute("aria-hidden", "true");
+  room.insertBefore(glow, document.getElementById("links"));
+  room.addEventListener("mousemove", ev => {
+    const r = room.getBoundingClientRect();
+    glow.style.setProperty("--cx", (ev.clientX - r.left).toFixed(1) + "px");
+    glow.style.setProperty("--cy", (ev.clientY - r.top).toFixed(1) + "px");
+    glow.classList.add("lit");
+  }, { passive: true });
+  room.addEventListener("mouseleave", () => glow.classList.remove("lit"));
+}
+
 // A ghost appears for each person in the room and glides to where they are.
 // When the room is empty the map is dark and blank.
+// Ghost trail state. lastGhostXY holds the last known Room_Coordinates ({x, y}) per ghost slot;
+// it is kept when the room empties so epitaphs can still use it.
+let lastGhostXY = [null, null];
+// Ghost mood state (Req 22): previous tick's position per slot (reset when the slot empties),
+// current mood per slot, and the last ghosts array seen, so only ticks count as new samples.
+const moodPrevXY = [null, null];
+const ghostMood = [null, null];
+let moodGhostsRef = null;
+const TRAIL_MAX = 8;          // echoes kept per ghost
+const TRAIL_FADE_MS = 2000;   // matches the echo-fade animation
+const trailPx = [null, null]; // last drawn pixel position per ghost slot
+const trailEchoes = [[], []]; // live echo elements per ghost slot
+
+function clearTrail(i) {
+  trailEchoes[i].forEach(e => e.remove());
+  trailEchoes[i] = [];
+}
+
+function spawnEcho(i, room, ghostEl, px) {
+  const e = document.createElement("div");
+  e.className = "trail-echo";
+  e.style.width = ghostEl.offsetWidth + "px";
+  e.style.height = ghostEl.offsetHeight + "px";
+  e.style.left = px.x + "px";
+  e.style.top = px.y + "px";
+  // before #room-empty, so every echo paints under the boards' later siblings and the ghosts
+  room.insertBefore(e, document.getElementById("room-empty"));
+  trailEchoes[i].push(e);
+  while (trailEchoes[i].length > TRAIL_MAX) trailEchoes[i].shift().remove();
+  const done = () => {
+    e.remove();
+    const k = trailEchoes[i].indexOf(e);
+    if (k >= 0) trailEchoes[i].splice(k, 1);
+  };
+  e.addEventListener("animationend", done);
+  setTimeout(done, TRAIL_FADE_MS + 200);   // fallback if animations are off
+}
+
 function renderRoom(ghosts, roomState, activeLinks) {
   const room = document.getElementById("room");
   const down = roomState === "fall" || roomState === "possible_fall";
@@ -457,16 +1542,267 @@ function renderRoom(ghosts, roomState, activeLinks) {
       const w = room.clientWidth, h = room.clientHeight;
       el.style.left = Math.min(Math.max(toPct(g.x) / 100 * w, half), Math.max(half, w - half)) + "px";
       el.style.top  = Math.min(Math.max(toPct(g.y) / 100 * h, half), Math.max(half, h - half)) + "px";
+
+      // Ghost trail: leave an echo where the ghost was, unless it is down (echoes hidden then).
+      const now = {
+        x: Math.min(Math.max(toPct(g.x) / 100 * w, half), Math.max(half, w - half)),
+        y: Math.min(Math.max(toPct(g.y) / 100 * h, half), Math.max(half, h - half)),
+      };
+      const prev = trailPx[i];
+      if (down) clearTrail(i);
+      else if (prev && Math.hypot(now.x - prev.x, now.y - prev.y) >= 4) spawnEcho(i, room, el, prev);
+      trailPx[i] = now;
+      lastGhostXY[i] = { x: g.x, y: g.y };
+    } else {
+      clearTrail(i);
+      trailPx[i] = null;
     }
   });
+
+  // Ghost moods (Req 22). Only a new ghosts array (init/tick) is a new position sample;
+  // event messages re-render with the same array, which must not read as "stood still".
+  const newSample = ghosts !== moodGhostsRef;
+  moodGhostsRef = ghosts;
+  [0, 1].forEach(i => {
+    const el = document.getElementById("ghost-" + i);
+    const g = shown[i];
+    if (!g) {
+      moodPrevXY[i] = null;
+      ghostMood[i] = null;
+      el.classList.remove("mood-calm", "mood-agitated");
+      return;
+    }
+    if (newSample || down || ghostMood[i] === null || ghostMood[i] === 'down') {
+      ghostMood[i] = moodFor(newSample ? moodPrevXY[i] : null, g, down, ghostMood[i]);
+      if (newSample) moodPrevXY[i] = { x: g.x, y: g.y };
+    }
+    el.classList.toggle("mood-calm", ghostMood[i] === 'calm');
+    el.classList.toggle("mood-agitated", ghostMood[i] === 'agitated');
+  });
+
+  // Glowing eyes (Req 23.2): a hidden or down ghost looks straight ahead (eyes closed by CSS).
+  [0, 1].forEach(i => {
+    const el = document.getElementById("ghost-" + i);
+    if (!el.classList.contains("visible") || el.classList.contains("down")) resetEyes(el);
+  });
+
+  // Speech bubble (Req 24): only a change of room_state speaks; re-renders of the same state don't.
+  const said = bubbleTextFor(bubblePrevState, roomState);
+  bubblePrevState = roomState;
+  if (said) showBubble(said, down);
+  placeBubble(room);
+}
+
+// ── Speech bubble (Req 24) ────────────────────────────────────────────────────
+// Text for a room_state change, or null for no bubble. The first state seen (prev null) and
+// repeats are silent. A fall or inactivity outranks "someone is here…" when the room was empty.
+const BUBBLE_MS = 4000;       // Req 24.5: 3 to 5 s
+let bubblePrevState = null;
+let bubbleTimer = null;
+function bubbleTextFor(prevState, newState) {
+  if (prevState == null || newState == null || prevState === newState) return null;
+  if (newState === "fall" || newState === "possible_fall") return "I've fallen…";
+  if (newState === "inactive_too_long") return "so quiet…";
+  if (prevState === "empty" && newState !== "empty") return "someone is here…";
+  if (newState === "moving") return "drifting about…";
+  return null;
+}
+
+function showBubble(text, alarm) {
+  const b = document.getElementById("speech-bubble");
+  if (!b) return;
+  b.textContent = text;                       // text only, never markup
+  b.classList.toggle("alarm", !!alarm);
+  b.classList.add("show");
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => b.classList.remove("show"), BUBBLE_MS);
+}
+
+// ── Séance cards (Req 29) ─────────────────────────────────────────────────────
+// Card text for a room_state change in the given mode, or null for no card. Only `replay`
+// shows cards (null in `live` and `idle`). The first state seen (prev null) and repeats are
+// silent. Entering `possible_fall` or `fall` shows "A fall." once (Req 29.3), and a fall
+// outranks "Someone enters…" when the room was empty.
+const SEANCE_MS = 2000;       // Req 29.4: fade out after about 2 s
+let seancePrevState = null;
+let seanceTimer = null;
+function seanceTextFor(mode, prevState, newState) {
+  if (mode !== "replay") return null;
+  if (prevState == null || newState == null || prevState === newState) return null;
+  const alarm = s => s === "fall" || s === "possible_fall";
+  if (alarm(newState)) return alarm(prevState) ? null : "A fall.";   // once per fall, not on possible_fall -> fall
+  if (newState === "empty") return "The room is empty…";
+  if (prevState === "empty") return "Someone enters…";
+  return null;
+}
+
+// Called from applyState() on every state message; only a real change shows a card.
+function seanceOnState(state) {
+  const text = seanceTextFor(currentMode, seancePrevState, state);
+  seancePrevState = state;
+  if (text) showSeanceCard(text, text === "A fall.");
+}
+
+function showSeanceCard(text, fall) {
+  const c = document.getElementById("seance-card");
+  if (!c) return;
+  c.textContent = text;                       // text only, never markup
+  c.classList.toggle("fall", !!fall);
+  c.classList.add("show");
+  clearTimeout(seanceTimer);
+  seanceTimer = setTimeout(() => c.classList.remove("show"), SEANCE_MS);
+}
+
+function hideSeanceCard() {
+  clearTimeout(seanceTimer);
+  const c = document.getElementById("seance-card");
+  if (c) c.classList.remove("show");
+}
+
+// Above ghost 0 if it is shown (below it when too close to the top), else top centre.
+// Clamped so the bubble stays inside #room.
+function placeBubble(room) {
+  const b = document.getElementById("speech-bubble");
+  if (!b || !b.classList.contains("show")) return;
+  const g = document.getElementById("ghost-0");
+  if (!g.classList.contains("visible")) {
+    b.style.left = ""; b.style.top = ""; b.style.transform = "";
+    return;
+  }
+  const w = room.clientWidth, bw = b.offsetWidth, bh = b.offsetHeight;
+  const gx = parseFloat(g.style.left) || w / 2, gy = parseFloat(g.style.top) || 0;
+  const half = g.offsetHeight / 2;
+  const x = Math.min(Math.max(gx, bw / 2 + 8), Math.max(bw / 2 + 8, w - bw / 2 - 8));
+  const above = gy - half - 6 - bh >= 4;
+  b.style.left = x + "px";
+  b.style.top = (above ? gy - half - 6 : gy + half + 6) + "px";
+  b.style.transform = above ? "translate(-50%, -100%)" : "translate(-50%, 0)";
+}
+
+// ── Haunting history card (Req 26, 6.3) ───────────────────────────────────────
+// Clicking a visible ghost opens the card; clicking the card, pressing Escape or clicking
+// anywhere else closes it. One bubble-phase document listener does both, so the capture-phase
+// unlockSound() listener still runs first, and nothing is stopped or prevented: a click on a
+// button outside the card closes the card and still reaches the button.
+function historyCardOpen() {
+  return document.getElementById("history-card").classList.contains("show");
+}
+
+function renderHistoryCard() {
+  const card = document.getElementById("history-card");
+  const s = historySummary(historyEvents);
+  const add = (cls, text, parent = card) => {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.textContent = text;                   // event text from the hub: never markup
+    parent.appendChild(el);
+    return el;
+  };
+  card.textContent = "";
+  add("history-title", "Haunting history");
+  if (s.empty) { add("history-empty", s.text); return; }
+  [["First event", s.first], ["Movements", s.movements], ["Falls", s.falls], ["Alerts", s.alerts]]
+    .forEach(([k, v]) => {
+      const row = add("history-row", "");
+      add("history-k", k, row);
+      add("history-v", String(v), row);
+    });
+  add("history-last", "Last: " + s.last);
+}
+
+function refreshHistoryCard() {
+  if (historyCardOpen()) renderHistoryCard();
+}
+
+// Beside the ghost (right if it fits, else left), clamped inside #room.
+function placeHistoryCard(ghostEl) {
+  const room = document.getElementById("room");
+  const card = document.getElementById("history-card");
+  const w = room.clientWidth, h = room.clientHeight;
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  const gx = parseFloat(ghostEl.style.left) || w / 2, gy = parseFloat(ghostEl.style.top) || h / 2;
+  const side = ghostEl.offsetWidth / 2 + 8;
+  let x = gx + side;
+  if (x + cw > w - 8) x = gx - side - cw;
+  x = Math.min(Math.max(x, 8), Math.max(8, w - cw - 8));
+  const y = Math.min(Math.max(gy - ch / 2, 8), Math.max(8, h - ch - 8));
+  card.style.left = x + "px";
+  card.style.top = y + "px";
+}
+
+function openHistoryCard(ghostEl) {
+  renderHistoryCard();
+  placeHistoryCard(ghostEl);
+  document.getElementById("history-card").classList.add("show");
+}
+
+function closeHistoryCard() {
+  document.getElementById("history-card").classList.remove("show");
+}
+
+document.addEventListener("click", ev => {
+  const t = ev.target;
+  const ghost = t && t.closest ? t.closest("#room .ghost.visible") : null;
+  if (ghost) { openHistoryCard(ghost); return; }
+  if (historyCardOpen()) closeHistoryCard();     // the card itself, or anywhere outside it
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && historyCardOpen()) closeHistoryCard();
+});
+
+// ── Glowing eyes (Req 23, 8.3) ────────────────────────────────────────────────
+// Offset (px) of the glowing cores toward the pointer: points along (dx, dy), reaching max
+// once the pointer is EYE_REACH_PX away. Never NaN, never longer than max.
+const EYE_MAX_PX = 2;
+const EYE_REACH_PX = 60;
+function eyeOffset(dx, dy, max) {
+  dx = Number.isFinite(dx) ? dx : 0;
+  dy = Number.isFinite(dy) ? dy : 0;
+  const d = Math.hypot(dx, dy);
+  if (!(d > 0) || !(max > 0)) return { x: 0, y: 0 };
+  const k = Math.min(d / EYE_REACH_PX, 1) * max / d;
+  return { x: dx * k, y: dy * k };
+}
+
+function resetEyes(ghostEl) {
+  const eyes = ghostEl.querySelector(".eyes");
+  if (!eyes) return;
+  eyes.style.removeProperty("--ex");
+  eyes.style.removeProperty("--ey");
+}
+
+// Eyes are drawn only on hover devices (checked once at load, Req 8.3). Under Reduced_Motion
+// they are drawn but no pointer listener is attached, so they stay still (Req 23.3).
+if (HAS_HOVER) {
+  [0, 1].forEach(i => {
+    const eyes = document.createElement("div");
+    eyes.className = "eyes";
+    eyes.setAttribute("aria-hidden", "true");
+    eyes.innerHTML = '<span class="eye l"><span class="pupil"></span></span>'
+                   + '<span class="eye r"><span class="pupil"></span></span>';
+    document.getElementById("ghost-" + i).appendChild(eyes);
+  });
+  if (!REDUCED_MOTION) {
+    window.addEventListener("mousemove", ev => {
+      [0, 1].forEach(i => {
+        const el = document.getElementById("ghost-" + i);
+        const eyes = el.querySelector(".eyes");
+        if (!el.classList.contains("visible") || el.classList.contains("down")) return resetEyes(el);
+        const r = eyes.getBoundingClientRect();
+        const o = eyeOffset(ev.clientX - (r.left + r.width / 2), ev.clientY - (r.top + r.height * 0.21), EYE_MAX_PX);
+        eyes.style.setProperty("--ex", o.x.toFixed(2) + "px");
+        eyes.style.setProperty("--ey", o.y.toFixed(2) + "px");
+      });
+    }, { passive: true });
+  }
 }
 
 function renderScores(scores, activeLinks) {
   renderWaveBars(scores, new Set(activeLinks));
 }
 
-// ── Waveform bars ─────────────────────────────────────────────────────────────
-const MAX_SCORE = 0.35;   // visual ceiling for the bar
+// ── Spirit-box dial (Req 17) ──────────────────────────────────────────────────
+const MAX_SCORE = 0.35;   // full-scale value of the dial
 
 function renderWaveBars(scores, activeSet) {
   const list = document.getElementById("wave-list");
@@ -480,24 +1816,72 @@ function renderWaveBars(scores, activeSet) {
       row.id = "wave-row-" + k;
       row.innerHTML = `
         <span class="wave-key">${k}</span>
-        <div class="wave-bar-wrap"><div class="wave-bar" id="wave-${k}"></div></div>
-        <span class="wave-val" id="waveval-${k}">0.000</span>`;
+        <div class="wave-band-wrap"><div class="wave-band" id="wave-${k}"></div></div>
+        <span class="wave-val" id="waveval-${k}">0.0000</span>`;
       list.appendChild(row);
     }
   });
 
-  // Update existing rows
+  // Update existing rows: band width and brightness both come from clampBand()
   keys.forEach(k => {
-    const v    = scores[k] || 0;
-    const pct  = Math.min(100, (v / MAX_SCORE) * 100).toFixed(1);
-    const bar  = document.getElementById("wave-" + k);
+    const v    = Number.isFinite(scores[k]) ? scores[k] : 0;
+    const b    = clampBand(v, MAX_SCORE);
+    const band = document.getElementById("wave-" + k);
     const val  = document.getElementById("waveval-" + k);
-    if (bar) {
-      bar.style.width = pct + "%";
-      bar.classList.toggle("active", activeSet.has(k));
+    if (band) {
+      band.style.width = (b.width * 100).toFixed(1) + "%";
+      band.style.setProperty("--b", b.brightness.toFixed(3));
+      band.classList.toggle("active", activeSet.has(k));
     }
     if (val) val.textContent = v.toFixed(4);
   });
+
+  // Needle sweeps to the highest score; rests at the left end when all scores are 0
+  const needle = document.getElementById("spirit-needle");
+  if (needle) {
+    const n = needleValue(keys.map(k => scores[k]), MAX_SCORE);
+    needle.style.left = (n * 100).toFixed(1) + "%";
+  }
+}
+
+// ── Candle vignette flicker (Req 12) ──────────────────────────────────────────
+// Opacity wanders at most 0.08 around the base, at most 3 changes per second.
+// Not started under Reduced_Motion: the vignette stays at its CSS base opacity.
+const VIGNETTE_BASE = 0.55, VIGNETTE_DELTA = 0.08;
+let vignetteHistory = [];
+if (!REDUCED_MOTION) {
+  const vig = document.getElementById("vignette");
+  setInterval(() => {
+    const g = flickerGate(vignetteHistory, performance.now(), 1000, 3);
+    vignetteHistory = g.history;
+    if (!g.allow) return;
+    vig.style.opacity = (VIGNETTE_BASE + (Math.random() * 2 - 1) * VIGNETTE_DELTA).toFixed(3);
+  }, 340);
+}
+
+// ── Flickering room light (Req 16) ────────────────────────────────────────────
+// Lit while the latest tick has active links; dims (CSS 1.2 s) when they are gone.
+// Flicker dips use their own flickerGate history, so this and the vignette each
+// stay at 3 or fewer per second. Under Reduced_Motion the light brightens without flicker.
+let roomLightOn = false, roomLightHistory = [];
+function setRoomLight(activeLinks) {
+  roomLightOn = !!(activeLinks && activeLinks.length);
+  const el = document.getElementById("room-light");
+  if (!el) return;
+  el.classList.toggle("lit", roomLightOn);
+  if (!roomLightOn) el.classList.remove("dip");
+}
+if (!REDUCED_MOTION) {
+  setInterval(() => {
+    if (!roomLightOn || Math.random() < 0.4) return;
+    const g = flickerGate(roomLightHistory, performance.now(), 1000, 3);
+    roomLightHistory = g.history;
+    if (!g.allow) return;
+    const el = document.getElementById("room-light");
+    if (!el) return;
+    el.classList.add("dip");
+    setTimeout(() => el.classList.remove("dip"), 70);
+  }, 150);
 }
 
 // ── State machine visuals ─────────────────────────────────────────────────────
@@ -521,37 +1905,168 @@ function applyState(state) {
     alarm.classList.remove("show");
     stopAlarmSound();
   }
+  document.body.classList.toggle("alarm-state", isAlarm);
+  applyDucking(state);
+  thunderOnFall(prev, state);
+  seanceOnState(state);
+  syncDrone();
   updateSoundBtn();
   updateBadge();
   updateAlertBar();
 }
 
 // ── Tombstone log ─────────────────────────────────────────────────────────────
+// historyEvents mirrors the log, oldest first, for the history card (Req 26.2).
+let historyEvents = [];
+
 function renderEvents(events) {
   const list = document.getElementById("event-list");
   list.innerHTML = "";
   events.forEach(e => list.appendChild(makeEventEl(e)));
+  historyEvents = events.slice().reverse();      // init sends them newest first
+  refreshHistoryCard();
 }
 
 function prependEvent(e) {
   const list = document.getElementById("event-list");
   list.insertBefore(makeEventEl(e), list.firstChild);
+  if (e) historyEvents.push(e);
+  refreshHistoryCard();
 }
 
 function makeEventEl(e) {
   const div = document.createElement("div");
   div.className = "event-item " + (e.kind || "");
-  div.textContent = e.text;
+  const hhmm = new Date().toTimeString().slice(0, 5);
+  const xy = lastGhostXY.find(p => p) || null;
+  const ep = epitaphFor(e, xy, FURNITURE, hhmm);
+  const rip = document.createElement("span");
+  rip.className = "rip";
+  rip.textContent = "RIP";  // the epitaph already starts with e.icon (Req 14.1)
+  const epi = document.createElement("span");
+  epi.className = "epitaph";
+  epi.textContent = ep.epitaph;
+  div.appendChild(rip);
+  div.appendChild(epi);
+  if (ep.secondary) {
+    const note = document.createElement("span");
+    note.className = "epitaph-note";
+    note.textContent = ep.secondary;
+    div.appendChild(note);
+  }
   return div;
 }
 
 // ── Calibration overlay ───────────────────────────────────────────────────────
+// The star draws itself as the countdown runs (Req 18.1). The total is the largest
+// secs_left seen since the overlay opened, so a page that joins mid-calibration still
+// finishes the star at 0. Each tick sets the offset once: CSS smooths it, except under
+// Reduced_Motion where the transition is off and the star moves in per-second steps.
+let calibTotal = 0;
 function showCalibOverlay(secsLeft) {
   document.getElementById("calib-overlay").classList.add("show");
   document.getElementById("calib-countdown").textContent = secsLeft;
+  const left = Number(secsLeft);
+  if (Number.isFinite(left) && left > calibTotal) calibTotal = left;
+  const done = calibTotal > 0 && Number.isFinite(left)
+    ? Math.min(1, Math.max(0, 1 - left / calibTotal)) : 0;
+  document.getElementById("calib-star").style.strokeDashoffset = String(100 * (1 - done));
+  syncStaticSweep();
 }
 function hideCalibOverlay() {
+  stopStaticSweep();                 // every hide path, early or on schedule (Req 18.5)
+  calibTotal = 0;
   document.getElementById("calib-overlay").classList.remove("show");
+  document.getElementById("calib-star").style.strokeDashoffset = "100";
+}
+
+// ── Exorcise ritual sound (Req 18.3-18.5) ─────────────────────────────────────
+// Radio static: looping noise from makeNoiseBuffer() through a bandpass whose centre
+// sweeps up and down. No oscillator, so Sound_Check's tone count is unaffected.
+const STATIC_LEVEL = 0.35;
+const STATIC_SWEEP_S = 3;           // one sweep up or down
+const STATIC_SWEEPS = 60;           // 180 s scheduled up front, longer than any calibration
+let staticSweep = null;             // {src, gain} while the sweep plays
+
+function calibShown() {
+  return document.getElementById("calib-overlay").classList.contains("show");
+}
+
+// Called on every countdown tick: starts the sweep once sound becomes available and
+// stops it if ambience is muted, so it follows the gate within one tick.
+function syncStaticSweep() {
+  if (calibShown() && soundOn() && !ambienceMuted) playStaticSweep();
+  else stopStaticSweep();
+}
+
+function playStaticSweep() {
+  if (!soundOn() || ambienceMuted || staticSweep) return;
+  ambientPlay((ctx, bus) => {
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = makeNoiseBuffer(2);
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 6;
+    const lo = ambientFreqGuard(500), hi = ambientFreqGuard(3200);
+    bp.frequency.setValueAtTime(lo, t);
+    for (let i = 1; i <= STATIC_SWEEPS; i++) {
+      bp.frequency.exponentialRampToValueAtTime(i % 2 ? hi : lo, t + i * STATIC_SWEEP_S);
+    }
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(STATIC_LEVEL, t + 0.8);
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(bus);
+    trackAmbientTail(src, gain);     // Acknowledge cuts it too
+    src.start(t);
+    src.stop(t + STATIC_SWEEPS * STATIC_SWEEP_S);
+    staticSweep = { src, gain };
+    src.addEventListener("ended", () => { if (staticSweep && staticSweep.src === src) staticSweep = null; });
+  });
+}
+
+// 100 ms fade, stop at 150 ms: inside the 300 ms limit.
+function stopStaticSweep() {
+  if (!staticSweep) return;
+  const { src, gain } = staticSweep;
+  staticSweep = null;
+  ambientTails = ambientTails.filter(e => e.src !== src);
+  try {
+    const t = audioCtx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.1);
+    src.stop(t + 0.15);
+  } catch (err) {
+    console.warn("Audio:", err);
+  }
+}
+
+// Bells when the room is clean (Req 18.4): three soft sines, none at 440/660/880 Hz.
+const CALIB_BELLS = [523, 784, 1046];
+function playCalibrationBells() {
+  if (!soundOn() || ambienceMuted) return;
+  ambientPlay((ctx, bus) => {
+    const t0 = ctx.currentTime;
+    CALIB_BELLS.forEach((f, i) => {
+      const t = t0 + i * 0.35;
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = ambientFreqGuard(f);   // set before start() so the guarded value is read
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 1.8);
+      o.connect(g);
+      g.connect(bus);
+      trackAmbientTail(o, g);
+      o.start(t);
+      o.stop(t + 1.9);
+    });
+  });
 }
 
 // ── Alarm sound (Web Audio API — no external files) ───────────────────────────
@@ -638,8 +2153,37 @@ document.getElementById("exorcise-btn").addEventListener("click", async () => {
   }
 });
 
+// Mute only touches ambience: Ambient_Gain goes to 0 and the looping ambient sounds stop.
+// The siren never goes through Ambient_Gain, so it still plays at its normal level (Req 20.4).
+function setAmbienceMuted(muted) {
+  ambienceMuted = muted;
+  if (ambientGainNode) {
+    ambientPlay((ctx, bus) => {
+      const t = ctx.currentTime;
+      bus.gain.cancelScheduledValues(t);
+      bus.gain.setValueAtTime(bus.gain.value, t);
+      bus.gain.linearRampToValueAtTime(duckedGain(currentState, baseAmbientGain()), t + 0.05);
+    });
+  }
+  if (muted) {
+    stopHeartbeat();
+    stopFootsteps();
+    stopAmbientTails();
+  }
+  syncDrone();
+  syncStaticSweep();
+  updateSoundBtn();
+}
+
 document.getElementById("sound-btn").addEventListener("click", () => {
-  // unlockSound already ran (capture phase); wait for it, then confirm with a soft tone
+  // unlockSound already ran (capture phase) and saved the gate as it was before this click.
+  // Gate already on: this click toggles the ambience mute. Gate off: it only unlocks sound.
+  const next = muteReducer({ gateOn: soundGateBeforeClick, muted: ambienceMuted }, "click");
+  if (soundGateBeforeClick) {
+    setAmbienceMuted(next.muted);
+    return;
+  }
+  // first unlock: wait for it, then confirm with a soft tone
   setTimeout(() => {
     if (!soundOn()) return;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -658,6 +2202,7 @@ updateSoundBtn();
 // ── Acknowledge / restart ─────────────────────────────────────────────────────
 document.getElementById("ack-btn").addEventListener("click", async () => {
   stopAlarmSound();
+  stopAmbientTails();
   const r = await post("/api/acknowledge");
   if (!r.ok) alert("Nothing to acknowledge.");
 });

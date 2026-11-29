@@ -1,0 +1,408 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Build the layout grid, overlay stack and motion/touch gates": [
+      {
+        "executionId": "7f86e589-390c-4249-a34c-9cf42001f298",
+        "chatSessionId": "sess_b8803fad-f04b-481f-893e-5bb2ab9771c6",
+        "timestamp": 1795805882492
+      },
+      {
+        "executionId": "7f86e589-390c-4249-a34c-9cf42001f298",
+        "chatSessionId": "sess_b8803fad-f04b-481f-893e-5bb2ab9771c6",
+        "timestamp": 1795806402187
+      }
+    ],
+    "1.2 Create the `_haunted_check.py` harness": [
+      {
+        "executionId": "27943244-ebed-46fe-af56-64c52aa41a2f",
+        "chatSessionId": "sess_e668bc3d-890a-4d3a-9adf-b38ae4a8dc88",
+        "timestamp": 1795806456577
+      },
+      {
+        "executionId": "27943244-ebed-46fe-af56-64c52aa41a2f",
+        "chatSessionId": "sess_e668bc3d-890a-4d3a-9adf-b38ae4a8dc88",
+        "timestamp": 1795806536650
+      }
+    ],
+    "1.3 Add the pure helpers and `FURNITURE`": [
+      {
+        "executionId": "a00e3af3-7a29-4089-9ed3-d4b84572284c",
+        "chatSessionId": "sess_88ef9c04-7a24-46ea-bf91-56e0d937c331",
+        "timestamp": 1795806974180
+      },
+      {
+        "executionId": "a00e3af3-7a29-4089-9ed3-d4b84572284c",
+        "chatSessionId": "sess_88ef9c04-7a24-46ea-bf91-56e0d937c331",
+        "timestamp": 1795807147894
+      }
+    ],
+    "1.13 Add the Ambient_Gain bus, noise buffer helper and ducking": [
+      {
+        "executionId": "88389fac-f55f-400e-a1b0-2caad494bb43",
+        "chatSessionId": "sess_d5fc7d79-e3a1-4215-8098-d6932a578f65",
+        "timestamp": 1795807183110
+      },
+      {
+        "executionId": "88389fac-f55f-400e-a1b0-2caad494bb43",
+        "chatSessionId": "sess_d5fc7d79-e3a1-4215-8098-d6932a578f65",
+        "timestamp": 1795807700209
+      }
+    ],
+    "1. Foundation: ground rules, helpers, harness and audio bus": [
+      {
+        "executionId": "88389fac-f55f-400e-a1b0-2caad494bb43",
+        "chatSessionId": "sess_d5fc7d79-e3a1-4215-8098-d6932a578f65",
+        "timestamp": 1795807700460
+      }
+    ],
+    "2.1 Ambient drone": [
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795808057932
+      },
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795808490169
+      }
+    ],
+    "2.2 Ghost trail": [
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795808492872
+      },
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795809113258
+      }
+    ],
+    "2.3 Fog and dust": [
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795809116006
+      },
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795809480157
+      }
+    ],
+    "2.4 Candle vignette": [
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795809483077
+      },
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795809653423
+      }
+    ],
+    "2.5 Thunder, lightning and rumble on a fall": [
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795809656393
+      },
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795810421990
+      }
+    ],
+    "2.6 Gravestone event log": [
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795810424829
+      },
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795810770077
+      },
+      {
+        "executionId": "12192a1b-c984-423f-866c-6d3c835d307e",
+        "chatSessionId": "sess_dd294dd6-1031-4dd2-8690-485f5c7c6ba0",
+        "timestamp": 1795970151369
+      },
+      {
+        "executionId": "12192a1b-c984-423f-866c-6d3c835d307e",
+        "chatSessionId": "sess_dd294dd6-1031-4dd2-8690-485f5c7c6ba0",
+        "timestamp": 1795973322831
+      }
+    ],
+    "2. Phase 1: Atmosphere": [
+      {
+        "executionId": "2fc50fa8-4dbd-4653-abdd-26a21ad02073",
+        "chatSessionId": "sess_4713ecdf-8f9f-4533-815a-2b999b37419f",
+        "timestamp": 1795810770215
+      }
+    ],
+    "3. Checkpoint: Phase 1 review": [
+      {
+        "executionId": "b012b53e-afd9-4519-890a-f1276fde84b8",
+        "chatSessionId": "sess_115916b6-3ffd-4373-87ab-d7d36812eef6",
+        "timestamp": 1795810948695
+      },
+      {
+        "executionId": "0e815a50-7024-4836-b76e-84790f70a5ed",
+        "chatSessionId": "sess_115916b6-3ffd-4373-87ab-d7d36812eef6",
+        "timestamp": 1795811765816
+      }
+    ],
+    "4.1 Furniture and cobwebs": [
+      {
+        "executionId": "bea0d9d9-83f8-4637-bdca-d4159626708c",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795877093256
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795877360661
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795877657985
+      }
+    ],
+    "4.2 Flickering room light": [
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795877663302
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795881429715
+      }
+    ],
+    "4.3 Spirit-box dial": [
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795881433454
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795881624467
+      }
+    ],
+    "4.4 Exorcise ritual": [
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795881628119
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795887825479
+      }
+    ],
+    "4.5 Ghost sound events": [
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795887829667
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795888411505
+      }
+    ],
+    "4.6 Ambience mute on `#sound-btn`": [
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795888418624
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795888943636
+      }
+    ],
+    "4.7 Haunted title font": [
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795888947293
+      },
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795890354993
+      }
+    ],
+    "4. Phase 2: Room and controls": [
+      {
+        "executionId": "07f911de-c521-4239-bd9f-c1e09eec0f88",
+        "chatSessionId": "sess_f4fde201-78f9-45bd-9726-aed7ce643ccd",
+        "timestamp": 1795890355141
+      }
+    ],
+    "5. Checkpoint: Phase 2 review": [
+      {
+        "executionId": "c4694f70-5dfb-4dad-a8af-d44fdbfcc30a",
+        "chatSessionId": "sess_ae224379-fb1a-4b6f-9efb-53f8ac52b9ed",
+        "timestamp": 1795891678304
+      },
+      {
+        "executionId": "c4694f70-5dfb-4dad-a8af-d44fdbfcc30a",
+        "chatSessionId": "sess_ae224379-fb1a-4b6f-9efb-53f8ac52b9ed",
+        "timestamp": 1795897019942
+      }
+    ],
+    "6.1 Ghost moods": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795937249251
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795938373684
+      }
+    ],
+    "6. Phase 3: Extras (if there is time)": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795938373858
+      }
+    ],
+    "6.2 Glowing eyes": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795938374000
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795946093058
+      }
+    ],
+    "6.3 Speech bubble": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795946093469
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795946375283
+      }
+    ],
+    "6.4 Candle cursor": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795946375040
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795948104847
+      }
+    ],
+    "6.5 Haunting history card": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795948104614
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795952548713
+      }
+    ],
+    "6.6 Bats on a fall": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795952549014
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795953258334
+      }
+    ],
+    "6.7 Board dropout glitch": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795953258551
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795954037506
+      }
+    ],
+    "6.8 Séance cards": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795954037966
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795954825272
+      }
+    ],
+    "6.9 Opening sequence": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795954825506
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795955440522
+      }
+    ],
+    "6.10 Write checks for Phase 3 behaviour": [
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795955441512
+      },
+      {
+        "executionId": "a6eaa655-3bd5-4dbf-8274-a0ec7ec15bae",
+        "chatSessionId": "sess_37f0f43a-6af8-4139-9f5d-d1476c7fa4d4",
+        "timestamp": 1795955984957
+      }
+    ],
+    "7. Final checkpoint: Phase 3 review": [
+      {
+        "executionId": "28298413-8bfb-417b-9dda-acb6d44898de",
+        "chatSessionId": "sess_dd294dd6-1031-4dd2-8690-485f5c7c6ba0",
+        "timestamp": 1795956682460
+      },
+      {
+        "executionId": "28298413-8bfb-417b-9dda-acb6d44898de",
+        "chatSessionId": "sess_dd294dd6-1031-4dd2-8690-485f5c7c6ba0",
+        "timestamp": 1795965554919
+      }
+    ]
+  }
+}

@@ -28,7 +28,7 @@ async def main():
         while True:
             msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=90))
             if msg.get("room_state") == "possible_fall" and msg["type"] == "tick":
-                print("alert reached; ghost at", msg["position"], "state", msg["room_state"])
+                print("alert reached; ghost at", msg["ghosts"], "state", msg["room_state"])
                 break
 
         status, body = post("/api/acknowledge")
@@ -40,7 +40,7 @@ async def main():
             if msg["type"] == "event":
                 seen.append(("event", msg["event"]["kind"], msg["event"]["text"].encode("ascii", "replace").decode()))
             elif msg["type"] == "tick":
-                seen.append(("tick", msg["room_state"], msg["position"]))
+                seen.append(("tick", msg["room_state"], msg["ghosts"]))
         for s in seen:
             print("  after ack:", s)
 

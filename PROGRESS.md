@@ -112,5 +112,16 @@ Needs the Arduino IDE (ESP32 core 3.3.x) and [uv](https://docs.astral.sh/uv/).
 3. Live graph: `uv run --with pyserial --with matplotlib --with numpy spike/live_plot.py COM4`
 4. Walk between the board and the router: the line jumps.
 
+## Third-party assets
+| Asset | Where | Source | Licence |
+|---|---|---|---|
+| Creepster font (title only, haunted-ui Req 21) | `apps/grandma-ghost/static/Creepster-Regular.ttf`, licence in `apps/grandma-ghost/static/OFL.txt` | Google Fonts repo, https://github.com/google/fonts/tree/main/ofl/creepster (commit `50f8ff96f9de584858108a44a7b3dd4065dce11f`); upstream https://github.com/googlefonts/creepster | SIL Open Font License 1.1, Copyright (c) 2011 Font Diner, Inc (Sideshow), Reserved Font Name "Creepster". Checked in `OFL.txt` and `METADATA.pb` (`license: "OFL"`). Shipped unmodified, with the licence file next to it. |
+
+The page serves the font locally (no CDN). `build_site()` copies both files into `site/`. The live hub's HTTP server only serves a fixed list of files, so on the live hub the title falls back to the system font.
+
+## Check script notes (haunted-ui Phase 2 checkpoint)
+- `_ack_check.py` read `msg["position"]` from tick messages, but the hub sends the ghost list under `"ghosts"`, so it crashed with `KeyError: 'position'`. This predated haunted-ui. Both reads now use `msg["ghosts"]`.
+- On Windows the check commands in the haunted-ui `tasks.md` Overview need extra flags: set `PYTHONIOENCODING=utf-8` (emoji in output), add `--with websockets` for `_ack_check.py` and `_ws_check.py`, and add `--with numpy` for `export_demo.py`. Example: `$env:PYTHONIOENCODING='utf-8'; uv run --with playwright --with websockets python apps/grandma-ghost/_ack_check.py`.
+
 ## Tools disclosure
 The `spike/` feasibility test was written with Claude Code as a co-pilot. Product code is built through Kiro specs, steering and hooks, recorded in `.kiro/`.

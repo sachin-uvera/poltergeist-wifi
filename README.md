@@ -71,12 +71,6 @@ The sensing in `core/` has no app-specific code, so it could serve other places 
 - The product code (`core/`, `apps/`, `firmware/csi_node`) was built through Kiro specs, steering and hooks. The record is in `.kiro/`.
 - The ghost sprites in `apps/grandma-ghost/static/` are built from an image supplied by the author, using `make_ghost_image.py`.
 
-## Known limits
-
-- With four boards the system cannot count people in general. It shows a second ghost only when two people disturb opposite walls.
-- Where the ghost stands along a board-to-board line is a coarse guess.
-- Fall detection was tuned on short recordings made in one room. It has not been tested with a real fall on a mat by an independent person.
-
 ## License
 
 MIT. See `LICENSE`.

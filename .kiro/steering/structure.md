@@ -18,7 +18,7 @@ poltergeist-wifi/
 │                       # secrets.h is gitignored; copy from secrets.h.example
 │
 ├── core/               # shared sensing skeleton, imported by both apps
-│   ├── ingest.py       # reads all 4 serial ports, tags packets with board MAC
+│   ├── ingest.py       # parses CSI-<tx> lines (live UDP or recorded CSV) into packets per link
 │   ├── pipeline.py     # signal cleaning, motion score, zone logic
 │   ├── state.py        # state machine: empty → present → moving → fall / inactive
 │   ├── replay.py       # plays a recordings/ CSV through the same code path as live

@@ -16,8 +16,8 @@ Consent comes first: the hub refuses Live mode and calibration until the page re
 
 ```
 4 ESP32 boards ──UDP──▶ hub (Python) ──▶ browser UI (ghost map, scores, tombstone log)
- ping each other        clean → score →         └──▶ Telegram alert on fall / inactivity
-                        zones → state machine
+ ESP-NOW broadcasts     clean → score →         └──▶ Telegram alert on fall / inactivity
+ measured as CSI       zones → state machine
 ```
 
 States: `empty → present → moving → possible_fall → fall`, plus `inactive_too_long`. Detection uses configurable thresholds in `core/config.toml`, not a trained model.

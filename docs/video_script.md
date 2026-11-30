@@ -2,29 +2,93 @@
 
 For YouTube, public. Use no music, or only royalty-free music you have the licence for. The app's own sounds are fine. Don't show other companies' logos or trademarks beyond the tools you name. Record at 1080p, with the browser full screen and the page zoom at 100%.
 
-Say "Kiroween 2026" in the opening line.
+Say "Kiroween 2026" in the opening line. The voice-over lines are suggestions; say them in your own words. At about 150 words a minute they add up to roughly 2:45.
 
-| Time | On screen | Voice-over (say it in your own words) |
-|---|---|---|
-| 0:00–0:15 | The live demo, empty room, slow pan of the 3D room. Title card: "Poltergeist: Grandma Ghost · Kiroween 2026 · Costume Contest". | "This is Grandma Ghost, my Kiroween 2026 entry. It watches over an elderly person's room using only Wi-Fi. No cameras, no microphones." |
-| 0:15–0:30 | Photo or clip of the four ESP32 boards in the room corners. Then the header: "Ba's room", "Family alert: on (Telegram)". | The problem: falls at home, when an elder lives alone or the family is at work. Cameras in a bedroom feel like surveillance, and wearables get left on the nightstand. Four cheap boards in the corners measure how the Wi-Fi between them changes. Ba is Gujarati for grandmother. |
-| 0:30–0:35 | On the live hub: switch to Live, and the consent dialog appears. Tick "Ba has agreed" and start. | Ba agrees first. Monitoring only starts after that, and she can withdraw at any time. |
-| 0:35–1:20 | Replay "Fall onto the mat". Someone enters: the wisp appears, threads ripple, STIRRING, "Link B↔C · disturbed" with a waveform. Then the fall: the wisp drops, the lamp flickers, red vignette and cracked glass, the drone cuts out, the siren plays, and the banner reads "Ba has fallen · 0:05 ago". Click "I'm on my way". | Walk through what the family sees. The spooky part is the room. The alert is the clearest thing on the screen, and the button says what the family member will do. |
-| 1:20–1:35 | Phone: the Telegram message arriving (from a live or test alert). | Only the event text is sent, for example "Fall detected". Raw Wi-Fi data never leaves the hub. |
-| 1:35–1:50 | Tombstone log (time engraved, the cracked fall stone). Open the Spirit box to show all 12 links. Exorcise the room: four candles light up. | Every link in plain words. Calibration is a 60-second "exorcism" of the empty room. |
-| 1:50–2:35 | Kiro IDE: `.kiro/steering` (privacy.md), `.kiro/specs/haunted-3d/requirements.md`, the replay-regression hook firing on a save in `core/`, then Kiro chat calling the spirit-box MCP tool `get_live_stats` or `set_thresholds`, and the ghost-hunter agent's report. | How Kiro built it: steering kept the hardware and privacy rules in every session, specs drove each part, a hook replays every recording on each change to `core/`, and the MCP "spirit box" lets me tune the live detector from chat without missing a fall. |
-| 2:35–2:50 | Back to the room. End card: the live demo URL and the GitHub URL. | Who it's for: families who want to know their parent is safe without a camera in the room. Try the replay demo at the link, no hardware needed. |
+## Read first
 
-## Shots to capture
+1. **The recorded fall replay ends as a *possible* fall.** On the hosted demo the banner reads "Ba **may have** fallen · 0:05 ago" and the badge "POSSIBLE FALL". For "Ba has fallen", film a real fall on the live hub. After the drop, stay still for about 25 s (10 s of stillness, then 15 s to confirm).
+2. **Telegram fires only on a confirmed fall or inactivity, and only on the live hub.** The replay never sends a message, so the Telegram shot comes from the live fall.
+3. **Consent may already be recorded.** If `apps/grandma-ghost/consent.json` exists, the dialog won't appear. To film it, click "Consent: Ba agreed" in the header and withdraw first, then switch to Live.
+4. **Click "Enable sound" before every take.** Browsers keep the page silent until the first click, so without it there's no siren and no drone.
 
-1. The hosted demo (https://sachin-uvera.github.io/poltergeist-wifi/): fall replay, desktop and phone.
-2. The hub running live with the boards, if you can: a real walk, then a real (safe) fall onto a mat.
-3. A Telegram alert on your phone.
-4. Kiro IDE: steering, a spec, the hook output, an MCP call, the ghost-hunter agent.
+Start the live hub with:
+
+```
+uv run --with websockets --with python-dotenv --with numpy apps/grandma-ghost/app.py --live
+```
+
+Then open http://localhost:8080.
+
+## Scene by scene
+
+### 1. Opening (0:00–0:15)
+- **Show:** the hosted demo with the empty 3D room. Add a title card while editing: "Poltergeist: Grandma Ghost · Kiroween 2026 · Costume Contest".
+- **How:** open https://sachin-uvera.github.io/poltergeist-wifi/?rec=none so nothing plays, and move the mouse slowly so the candle light drifts.
+- **Say:** "Hi, I'm Sachin. This is Grandma Ghost, my entry for Kiroween 2026 in the Costume Contest. It watches over an elderly person's room using only Wi-Fi. No cameras, no microphones."
+
+### 2. The problem and the hardware (0:15–0:30)
+- **Show:** your board photo, then the four boards in the room corners, then the live page header: "Ba's room" and "Family alert: on (Telegram)".
+- **Say:** "If Ba falls when she's home alone, nobody may know for hours. A camera in her bedroom feels like spying, and a wearable stays on the nightstand. So I put four small ESP32 boards in the corners of her room. Ba means grandmother in Gujarati."
+
+### 3. Consent (0:30–0:35)
+- **Show:** on the live hub, withdraw consent first if needed (Read first, 3), then flip the toggle to Live. Tick "Ba has agreed to have her room monitored" and click **Record consent and start**.
+- **Say:** "Ba agrees first. Nothing is monitored until she does, and she can withdraw at any time."
+
+### 4. The demo, the main scene (0:35–1:20)
+- **Show, in order:**
+  1. Someone walks in: the wisp appears and the threads between the lanterns ripple.
+  2. The state word changes to STIRRING, and the right panel shows a link such as "Link B↔C · disturbed" with a moving waveform.
+  3. The fall: the wisp drops to the floor and turns red, and the lamp flickers.
+  4. The screen gets the red pulsing vignette and cracked glass, the drone cuts out and the siren sounds.
+  5. The big red banner appears: "Ba has fallen · 0:05 ago".
+  6. Click **I'm on my way**.
+- **How:**
+  - **Live (best):** walk in, then make a safe, controlled drop onto a mat and stay still for about 25 s. Cut the wait down when editing. Don't risk hurting yourself.
+  - **Hosted replay (backup):** open `?rec=fall`. The person appears about 4 s after the page loads and the alarm about 15 s later. The banner will say "may have fallen".
+- **Say:** "When Ba walks in, a wisp appears where the signals are disturbed, and the threads between the boards ripple. The room is meant to be spooky. But when she falls, the alert has to be the clearest thing on the screen: a siren, a red screen, and a banner that says how long ago it happened. The button says what the family does next: I'm on my way."
+
+### 5. Telegram (1:20–1:35)
+- **Show:** your phone getting the Telegram message from the live fall. Film the phone with another camera, or screen-record on the phone.
+- **Say:** "The family gets a Telegram message at the same moment. It carries only the event, like 'Fall detected'. The raw Wi-Fi data never leaves the laptop."
+
+### 6. Log, spirit box and calibration (1:35–1:50)
+- **Show:**
+  1. The tombstone log: the time engraved on each stone, and the cracked red stone for the fall.
+  2. Click **Spirit box** to show all 12 links in words.
+  3. On the live hub, press **Exorcise the room** and leave the room empty while the four candles light one by one.
+- **How:** calibration takes 60 s. Speed it up to about 5 s when editing.
+- **Say:** "Every event gets a tombstone. The spirit box shows all twelve links in plain words. Before a session, I 'exorcise' the room: sixty seconds of empty-room calibration, one candle at a time."
+
+### 7. How Kiro built it (1:50–2:35)
+This section counts for the Technological Implementation score, and one judge asked to see specs, steering and hooks.
+- **Show, about 8–10 s each:**
+  1. **Steering:** open `.kiro/steering/privacy.md`.
+  2. **Spec:** open `.kiro/specs/haunted-3d/requirements.md`, scroll to Requirement 11, then `tasks.md` with the ticked tasks.
+  3. **Hook:** open `core/pipeline.py`, press Ctrl+S, and show the replay-regression hook running and the tests passing.
+  4. **MCP:** with the hub running, ask Kiro chat "What does the spirit box see right now?" and show it calling `get_live_stats`.
+  5. **Custom agent:** ask Kiro to run the ghost-hunter agent and show its report. The test suite takes about 2 minutes, so cut to the result.
+- **Say:** "I built all of it in the Kiro IDE. Steering files kept the hardware and privacy rules in every session. Each part started as a spec, built task by task. A hook replays every recording whenever I change the detection code, so a tweak can't quietly miss a fall. And my MCP server, the spirit box, lets me read and tune the live detector straight from Kiro chat. A custom agent, ghost-hunter, checks that no fall is ever missed."
+
+### 8. Close (2:35–2:50)
+- **Show:** back to the calm 3D room, then an end card with the demo URL and the GitHub URL, large enough to read.
+- **Say:** "Grandma Ghost is for families who want to know their parent is safe, without a camera in the room. Try the replay demo at the link. No hardware needed."
+
+## Filming order (not the same as the video order)
+
+1. **Hosted demo takes:** the opening, the backup fall replay, the spirit box.
+2. **Live hub session:**
+   1. Start the hub and withdraw consent if needed.
+   2. Header shot and consent dialog.
+   3. Walk-in and real fall.
+   4. Telegram on the phone, filmed during the fall.
+   5. Tombstones and Exorcise.
+3. **Kiro IDE shots:** keep the hub running for the MCP call.
+4. **Board photos.**
 
 ## Check before uploading
 
 - [ ] Length under 3:00 (judges don't have to watch past 3 minutes)
 - [ ] Public on YouTube, not unlisted or private
-- [ ] No unlicensed music, and no bot token or chat id visible (blur the `.env` file and Telegram settings)
+- [ ] No unlicensed music
+- [ ] No `.env` file, bot token or chat id on screen
 - [ ] The live demo URL and repo URL are readable on the end card

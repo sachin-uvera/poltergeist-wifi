@@ -10,6 +10,8 @@ Grandma Ghost watches over an elderly person's room using only Wi-Fi signals. Fo
 
 No cameras and no microphones. Raw Wi-Fi data never leaves the hub; only scores and events reach the screen and Telegram.
 
+Consent comes first: the hub refuses Live mode and calibration until the page records that Ba has agreed, and withdrawing consent stops monitoring at once. The record stays on the hub machine (`apps/grandma-ghost/consent.json`, gitignored). Replays of the developer's own test recordings need no consent.
+
 ## How it works
 
 ```
@@ -32,7 +34,7 @@ uv run --with websockets --with python-dotenv --with numpy apps/grandma-ghost/ap
 
 Then open http://localhost:8080.
 
-With the boards on the same Wi-Fi as your laptop, add `--live` instead of `--replay fall`, then press **Exorcise the room** with the room empty to calibrate.
+With the boards on the same Wi-Fi as your laptop, add `--live` instead of `--replay fall`. The first time, the page asks you to confirm that Ba has agreed; live monitoring starts as soon as you do. Then press **Exorcise the room** with the room empty to calibrate.
 
 Hosted replay demo: the public demo at the link above is a static site in `site/`, published to GitHub Pages by `.github/workflows/pages.yml`. It has no server and needs no hardware. It plays back pre-computed files that hold only motion scores, room states, ghost positions and event text, never raw Wi-Fi data. To rebuild it after changing the pipeline (needs the local `recordings/`, which are not in the repo):
 
@@ -53,6 +55,8 @@ The replay regression tests need the labelled recordings. Those hold raw Wi-Fi C
 ## How we used Kiro
 
 Everything in `.kiro/` is the working record of the build.
+
+- **Kiro IDE, all the way through.** The project was built in 16 Kiro IDE agent sessions between Nov 20 and Nov 30, all in autopilot. Plan mode wrote the steering files. Vibe mode handled exploratory and visual work: reviewing the work plan, the firmware flashing tool, threshold tuning and the ten-point UI pass. Spec mode created the haunted-ui requirements, design and tasks, and ten more spec sessions each ran one task from the plan, with a review checkpoint after each phase. Kiro CLI, Kiro Web and Kiro Crew were not used for this project.
 
 - **Steering (`.kiro/steering/`).** Four always-on files: `product.md` (one app, v1 scope, replay is mandatory), `tech.md` (hardware, uv, configurable thresholds, never open a serial port with DTR/RTS, identify boards by MAC), `structure.md` (folder rules, `core/` imports no app) and `privacy.md` (raw CSI never leaves the hub, consent first, secrets never committed). They kept every session on the same rules without repeating them, for example the hardware gotchas that once held boards in reset.
 - **Spec-driven development (`.kiro/specs/`).** Firmware, core pipeline, state machine and the Grandma Ghost app each have a spec. The two UI features, `haunted-ui` and `haunted-3d`, have full requirements, design and task files, and tasks were run one at a time with a review after each. Quick changes such as "make the room look realistic" or the ten-point fall-first UI pass started as chat requests ("vibe" changes). We then folded them back into the spec as an amendment (haunted-3d Requirement 11), so the spec still describes what is built. Specs gave us acceptance criteria to check against. Chat was faster for visual tuning.

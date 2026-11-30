@@ -445,11 +445,63 @@ def _telegram_ready() -> bool:
                 and os.environ.get("TELEGRAM_CHAT_ID", "").strip())
 
 
+# ── Consent (.kiro/steering/privacy.md: the person agrees before the first session) ──
+# Recorded on this machine only, in a gitignored file. Live monitoring and calibration are
+# refused until consent is recorded. Replaying the developer's own test recordings needs none.
+_CONSENT_FILE = Path(__file__).parent / "consent.json"
+_consent_lock = threading.Lock()
+_live_waiting = False    # --live was asked for before consent; go live once it is given
+
+
+def _clean(text: Any, limit: int = 60) -> str:
+    """Printable characters only, trimmed: these strings are shown back on the page."""
+    return "".join(ch for ch in str(text or "") if ch.isprintable()).strip()[:limit]
+
+
+def _consent() -> dict[str, Any]:
+    with _consent_lock:
+        try:
+            data = json.loads(_CONSENT_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"given": False}
+    if not isinstance(data, dict) or data.get("given") is not True:
+        return {"given": False}
+    return {"given": True, "person": _clean(data.get("person")),
+            "asked_by": _clean(data.get("asked_by")), "at": _clean(data.get("at"), 40)}
+
+
+def _record_consent(person: Any, asked_by: Any) -> dict[str, Any]:
+    rec = {"given": True, "person": _clean(person) or "the person in the room",
+           "asked_by": _clean(asked_by), "at": datetime.now().astimezone().isoformat(timespec="seconds")}
+    with _consent_lock:
+        _CONSENT_FILE.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+    return rec
+
+
+def _withdraw_consent() -> None:
+    with _consent_lock:
+        try:
+            _CONSENT_FILE.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _start_live() -> None:
+    rid = _new_run()
+    threading.Thread(target=_run_live, args=(rid,), daemon=True).start()
+
+
+_CONSENT_NEEDED = {"error": "Ba has to agree before her room is monitored. "
+                            "Confirm consent on the page first.", "consent_needed": True}
+
+
 def _snapshot() -> dict[str, Any]:
     with _lock:
         snap = dict(_state)
     # For the header's "Family alert: on (Telegram)". A yes/no only, never the token or chat id.
     snap["family_alert"] = "telegram" if _telegram_ready() else "off"
+    snap["consent"] = _consent()
+    snap["live_waiting"] = _live_waiting      # started with --live, waiting for consent
     return snap
 
 
@@ -493,9 +545,34 @@ class _Handler(BaseHTTPRequestHandler):
             self._json({"started": matches[-1].name})
 
         elif path == "/api/live":
-            rid = _new_run()
-            threading.Thread(target=_run_live, args=(rid,), daemon=True).start()
+            if not _consent()["given"]:
+                self._json(_CONSENT_NEEDED, 409)
+                return
+            _start_live()
             self._json({"started": True})
+
+        elif path == "/api/consent":
+            global _live_waiting
+            if body.get("withdraw") is True:
+                _withdraw_consent()
+                _live_waiting = False
+                if _snapshot()["mode"] == "live":       # stop monitoring at once
+                    _new_run()
+                    _set_mode("idle")
+                log.info("Consent withdrawn")
+                _post({"type": "consent", "consent": {"given": False}})
+                self._json({"consent": {"given": False}})
+                return
+            if body.get("confirmed") is not True:
+                self._json({"error": "consent must be confirmed"}, 400)
+                return
+            rec = _record_consent(body.get("person"), body.get("asked_by"))
+            log.info("Consent recorded for %s", rec["person"])
+            _post({"type": "consent", "consent": rec})
+            if _live_waiting:                            # the hub was started with --live
+                _live_waiting = False
+                _start_live()
+            self._json({"consent": rec})
 
         elif path == "/api/reload-config":
             # Called by the spirit-box MCP server after set_thresholds, so a new threshold
@@ -514,6 +591,9 @@ class _Handler(BaseHTTPRequestHandler):
             self._json({"stopped": True})
 
         elif path == "/api/calibrate":
+            if not _consent()["given"]:
+                self._json(_CONSENT_NEEDED, 409)
+                return
             if _snapshot()["mode"] != "live":
                 self._json({"error": "Calibration needs live mode (boards streaming). "
                                      "Switch the toggle to Live first."}, 409)
@@ -623,7 +703,13 @@ def main():
             else:
                 log.warning("Recording not found: %s", args.replay)
         elif args.live:
-            _run_live(_new_run())
+            if _consent()["given"]:
+                _run_live(_new_run())
+            else:
+                global _live_waiting
+                _live_waiting = True
+                log.warning("No consent recorded yet: open the page and confirm that Ba has "
+                            "agreed. Live monitoring starts as soon as you do.")
 
     if args.replay or args.live:
         threading.Thread(target=_autostart, daemon=True).start()

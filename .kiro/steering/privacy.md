@@ -25,4 +25,4 @@ No cameras. No microphones. The only sensor is the Wi-Fi CSI data from ESP32 boa
 - Neither is ever committed to the repository.
 
 ## Recordings
-Labelled session recordings in `recordings/` contain derived CSI values from a controlled test environment (the developer's own space). They are used for regression testing and the public replay demo. No personal data is included.
+Labelled session recordings in `recordings/` hold raw CSI lines from a controlled test environment (the developer's own space). They stay on the developer's machine and are never committed. They are used for regression testing and to build the public replay demo, which publishes only derived values (motion scores, room states, ghost positions, event text) in `site/data/`. No personal data is included.

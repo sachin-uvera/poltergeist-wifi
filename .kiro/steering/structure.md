@@ -29,9 +29,12 @@ poltergeist-wifi/
 │                       # haunted floor plan, tombstone log, Telegram alert
 │                       # imports only from core/
 │
-├── recordings/         # labelled CSI sessions used for replay and regression tests
-│                       # naming: <label>_<YYYYMMDD>.csv
-│                       # labels: empty, walking, sitting, fall, fan
+├── recordings/         # labelled raw CSI sessions for replay and regression tests (local only)
+│                       # naming: <label>_<YYYYMMDD>_<HHMMSS>.csv (UTC)
+│                       # labels: empty, walk, sitting, fall, fan
+│
+├── site/               # the public replay demo: derived scores and events only (site/data/)
+│                       # built by apps/grandma-ghost/export_demo.py, published to GitHub Pages
 │
 ├── docs/
 │   ├── KIRO_WORKPLAN.md   # step-by-step build plan
@@ -56,6 +59,8 @@ poltergeist-wifi/
 
 **`firmware/`** — Arduino sketches only. The hub-side Python never lives here.
 
-**`recordings/`** — checked into the repo. These are the regression dataset and the source material for the public replay demo. File names follow `<label>_<YYYYMMDD>.csv`. Do not store raw CSI amplitudes; store the derived values the pipeline produces.
+**`recordings/`** — stays on the developer's machine; `*.csv` is gitignored. Each CSV holds the boards' raw CSI lines, which never leave the hub (see `privacy.md`). These files are the regression dataset and the source for the public replay demo. File names follow `<label>_<YYYYMMDD>_<HHMMSS>.csv`, stamped in UTC.
+
+**`site/`** — the public replay demo, committed. `export_demo.py` replays each recording once and writes only derived values (motion scores, room states, ghost positions, event text) to `site/data/`. The Pages workflow uploads `site/` as it is and never needs `recordings/`. Rebuild and commit `site/` after any change to the pipeline or the page.
 
 **`spike/`** — read-only after the hardware feasibility phase. Do not refactor or import from it.

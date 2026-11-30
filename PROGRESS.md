@@ -58,6 +58,7 @@ Same chip (ESP32-D0WD-V3 rev 3.1), but with a CP210x USB chip. Both now run the 
 - [x] 3D room (three.js r187, vendored): dollhouse cutaway room, lantern boards, 2D fallback (`?view=2d`, no WebGL, or a slow load).
 - [x] UI pass (haunted-3d Requirement 11): ghostly link threads that ripple and hum, the person as a wisp whose glow widens when the position is unsure, the fall moment (wisp drops, lamp flickers, red pulsing vignette with cracked glass, drone cuts out, "Ba has fallen · 0:12 ago" banner with "I'm on my way"), time-only tombstones with a cracked stone for falls, the 3 strongest links in plain words behind a "Spirit box" toggle, fog and moonlight, human replay labels, "Ba's room" and "Family alert: on (Telegram)" in the header, a big state word, four calibration candles.
 - Recording file names are stamped in **UTC**. The replay picker shows them in IST, so `empty_20261125_060145.csv` reads "Empty room · 25 Nov, 11:31 am".
+- [x] Consent (privacy.md): the hub refuses Live mode and calibration until the page records that Ba agreed (`/api/consent`, gitignored `consent.json`). `--live` waits and starts once consent is given; withdrawing it stops live at once. Replay needs none.
 - The hub snapshot has a new additive field `family_alert` (`"telegram"` or `"off"`), a yes/no only. The token and chat id are never sent.
 
 ---

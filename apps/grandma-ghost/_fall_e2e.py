@@ -35,8 +35,14 @@ tl.HUB = ("127.0.0.1", 5099)
 def post(path):
     req = urllib.request.Request(HTTP + path, data=b"{}", headers={"Content-Type": "application/json"},
                                  method="POST")
-    with urllib.request.urlopen(req, timeout=10) as r:
-        return json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code == 409 and json.loads(e.read() or b"{}").get("consent_needed"):
+            sys.exit("The hub has no consent recorded, so it refuses live mode. Open the test "
+                     "hub's page and confirm consent first (it is saved in consent.json).")
+        raise
 
 
 async def watch(stop: asyncio.Event, log: list):

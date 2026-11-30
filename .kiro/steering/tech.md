@@ -40,4 +40,4 @@ Four ESP32-D0WD-V3 DevKit boards, all on 2.4 GHz Wi-Fi channel 6, streaming CSI 
 
 - **Replay mode** runs recorded sessions through the identical code path as live data. Every feature must work in replay mode.
 - **Property-based tests** cover the signal math: filters never output NaN, and the motion score rises when disturbance is injected.
-- Labelled recordings in `recordings/` are the regression dataset.
+- Labelled recordings in `recordings/` (local only, raw CSI) are the regression dataset. Tests that need them skip when they are absent.

@@ -4,5 +4,9 @@ secrets.h
 .env
 __pycache__/
 build/
+# consent record (personal data, stays on the hub machine)
+apps/grandma-ghost/consent.json
+# editor settings
+.vscode/
 # other AI tools' local settings (this project is built with Kiro; .kiro/ stays tracked)
 .claude/

@@ -4,7 +4,7 @@
 
 Kiroween 2026 entry, category **Costume Contest** (decided Nov 26): one app, **Grandma Ghost** (elder fall and inactivity alerts), on a reusable Wi-Fi sensing skeleton. Cold Room Guardian (a worker left inside a cold room) is mentioned in the README as another possible use only. It is not built and not in the demo, so the entry does not fall under Skeleton Crew.
 
-**Submission deadline:** Dec 4, 2026, 2:00 PM PT (Dec 5, 3:30 AM IST). Last updated Nov 26, 2026.
+**Submission deadline:** Dec 4, 2026, 2:00 PM PT (Dec 5, 3:30 AM IST). Last updated Nov 30, 2026.
 
 **Focus (Nov 26):** Grandma Ghost, polished and spooky. No second app. The step-by-step build plan for the Kiro IDE is in [docs/KIRO_WORKPLAN.md](docs/KIRO_WORKPLAN.md).
 
@@ -72,9 +72,9 @@ Same chip (ESP32-D0WD-V3 rev 3.1), but with a CP210x USB chip. Both now run the 
 - [x] Spec: state machine (empty, present, moving, possible fall, fall, inactive too long) (`.kiro/specs/core_state.md`)
 - [x] Spec: Grandma Ghost app (haunted floor plan, tombstone event log, Telegram alert) (`.kiro/specs/grandma_ghost.md`, written Nov 27 after the build, with each acceptance criterion marked verified or not)
 - [x] Hook: replay `recordings/` as regression tests on every change (`.kiro/hooks/replay-regression.json`; seen going red on a bad threshold and green again)
-- [ ] MCP server "spirit box": streams live CSI stats to the Kiro agent so it can tune thresholds (signature demo moment). `core/mcp_server.py` has 5 tools and is registered in `.kiro/settings/mcp.json`. Fixed Nov 27: `get_live_stats` reads the running hub (live boards); `set_thresholds` changes values in place (comments, spacing and line endings kept, bad input refused) and the hub picks the change up without a restart (13 tests in `core/tests/test_mcp_thresholds.py`). Still open: not yet used from Kiro chat
+- [x] MCP server "spirit box": streams live CSI stats to the Kiro agent so it can tune thresholds (signature demo moment). `core/mcp_server.py` has 5 tools and is registered in `.kiro/settings/mcp.json`. Fixed Nov 27: `get_live_stats` reads the running hub (live boards); `set_thresholds` changes values in place (comments, spacing and line endings kept, bad input refused) and the hub picks the change up without a restart (13 tests in `core/tests/test_mcp_thresholds.py`). Used from Kiro IDE chat on Nov 30: the ghost-hunter agent called `list_recordings`, `replay` and `get_thresholds` (no missed fall, no fan false alarm). Still to film: the live tuning moment with the boards running
 - [x] Property-based tests on the signal math (no NaN; score rises with injected disturbance): 4 Hypothesis tests in `core/tests/test_pipeline_pbt.py`, plus 15 state-machine tests that replay the recordings
-- [ ] Use at least one Kiro power and one custom agent (both are listed in the write-up topics). Built Nov 27: custom agent `.kiro/agents/ghost-hunter.md` (read-only regression checker) and custom power `powers/spirit-box` (skills `tune-thresholds` and `read-the-room`, validated against the Agent Plugins schema). Still open: import the power in the IDE and use both from Kiro chat
+- [ ] Use at least one Kiro power and one custom agent (both are listed in the write-up topics). Built Nov 27: custom agent `.kiro/agents/ghost-hunter.md` (read-only regression checker) and custom power `powers/spirit-box` (skills `tune-thresholds` and `read-the-room`, validated against the Agent Plugins schema). Nov 30: power imported in the Kiro IDE; ghost-hunter run from chat as a sub-agent (36 tests passed, five recordings replayed). Still open: run a power skill (`read-the-room`) from chat with the hub live
 - [x] "Exorcise the room" calibration (60 s empty-room baseline), run on the real boards in live mode
 - [x] Record labelled sessions: empty, walking, sitting, fall, ceiling fan (Nov 25, in `recordings/`, kept local). Open: re-record `walk` without long standing pauses; they read as possible falls, so walk is left out of the hosted demo
 - [x] Grandma Ghost app (`apps/grandma-ghost`): live and replay modes, dark map with a ghost per person (up to two), tombstone log, Acknowledge, on-screen alarm with sound, Telegram alert on fall and inactivity. Telegram verified end to end with a synthetic fall; not yet tried with a real person falling on the mat
@@ -82,8 +82,8 @@ Same chip (ESP32-D0WD-V3 rev 3.1), but with a CP210x USB chip. Both now run the 
 
 ### Submission
 - [ ] Demo video: under 3 minutes, public on YouTube, no copyrighted music or third-party trademarks, shows the real hardware working
-- [ ] Kiro write-up covering IDE/CLI/Web/Crew, custom agents, hooks, specs, steering, MCP, PBT, powers
-- [ ] Text description: problem, audience, features (in English)
+- [x] Kiro write-up covering IDE/CLI/Web/Crew, custom agents, hooks, specs, steering, MCP, PBT, powers
+- [ ] Text description: problem, audience, features (in English). Draft in `docs/devpost.md`; paste into the Devpost form
 - [x] README with setup instructions and a disclosure of pre-existing code and tools (first version; extend before submitting)
 - [ ] Blog post (dev.to or Hashnode) that mentions the **Kiroween 2026 hackathon**
 - [ ] Social post that **starts with** `#KiroweenHackathon26`, about my favourite thing in Kiro (written by me, not AI)

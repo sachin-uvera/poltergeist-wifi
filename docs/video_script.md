@@ -26,15 +26,19 @@ Then open http://localhost:8080.
 - **How:** open https://sachin-uvera.github.io/poltergeist-wifi/?rec=none so nothing plays, and move the mouse slowly so the candle light drifts.
 - **Say:** "Hi, I'm Sachin. This is Grandma Ghost, my entry for Kiroween 2026 in the Costume Contest. It watches over an elderly person's room using only Wi-Fi. No cameras, no microphones."
 
-### 2. The problem and the hardware (0:15–0:30)
-- **Show:** your board photo, then the four boards in the room corners, then the live page header: "Ba's room" and "Family alert: on (Telegram)".
-- **Say:** "If Ba falls when she's home alone, nobody may know for hours. A camera in her bedroom feels like spying, and a wearable stays on the nightstand. So I put four small ESP32 boards in the corners of her room. Ba means grandmother in Gujarati."
+### 2. The problem and the hardware (0:15–0:38)
+- **Show, in order:**
+  1. Your board photo.
+  2. The four boards in the room corners.
+  3. The board diagram from `firmware/csi_node/README.md` (or the one in `docs/architecture.md`) for 2–3 s: four boards, ESP-NOW broadcasts between them, 12 directed links, UDP to the hub.
+  4. The live page header: "Ba's room" and "Family alert: on (Telegram)".
+- **Say:** "If Ba falls while she's alone, nobody may know for hours. Cameras feel like spying, and wearables stay on the nightstand. So four ESP32 boards sit in the corners of Ba's room. Ba is Gujarati for grandmother. Each board sends a tiny Wi-Fi broadcast every 30 milliseconds, and the other three measure it: twelve links across the room, sent to my laptop over home Wi-Fi."
 
-### 3. Consent (0:30–0:35)
+### 3. Consent (0:38–0:43)
 - **Show:** on the live hub, withdraw consent first if needed (Read first, 3), then flip the toggle to Live. Tick "Ba has agreed to have her room monitored" and click **Record consent and start**.
 - **Say:** "Ba agrees first. Nothing is monitored until she does, and she can withdraw at any time."
 
-### 4. The demo, the main scene (0:35–1:20)
+### 4. The demo, the main scene (0:43–1:20)
 - **Show, in order:**
   1. Someone walks in: the wisp appears and the threads between the lanterns ripple.
   2. The state word changes to STIRRING, and the right panel shows a link such as "Link B↔C · disturbed" with a moving waveform.
@@ -45,7 +49,7 @@ Then open http://localhost:8080.
 - **How:**
   - **Live (best):** walk in, then make a safe, controlled drop onto a mat and stay still for about 25 s. Cut the wait down when editing. Don't risk hurting yourself.
   - **Hosted replay (backup):** open `?rec=fall`. The person appears about 4 s after the page loads and the alarm about 15 s later. The banner will say "may have fallen".
-- **Say:** "When Ba walks in, a wisp appears where the signals are disturbed, and the threads between the boards ripple. The room is meant to be spooky. But when she falls, the alert has to be the clearest thing on the screen: a siren, a red screen, and a banner that says how long ago it happened. The button says what the family does next: I'm on my way."
+- **Say:** "When Ba walks in, a wisp appears where the signals are disturbed, and the threads between the boards, one per pair, ripple. The room is meant to be spooky. But when she falls, the alert has to be the clearest thing on the screen: a siren, a red screen, and a banner that says how long ago it happened. The button says what the family does next: I'm on my way."
 
 ### 5. Telegram (1:20–1:35)
 - **Show:** your phone getting the Telegram message from the live fall. Film the phone with another camera, or screen-record on the phone.
@@ -83,7 +87,7 @@ This section counts for the Technological Implementation score, and one judge as
    4. Telegram on the phone, filmed during the fall.
    5. Tombstones and Exorcise.
 3. **Kiro IDE shots:** keep the hub running for the MCP call.
-4. **Board photos.**
+4. **Board photos**, and a screen capture of the board diagram in `firmware/csi_node/README.md` on GitHub.
 
 ## Check before uploading
 

@@ -655,9 +655,10 @@ HISTORY_POINTERS = """() => {
                card: pe(document.getElementById('history-card')), others: []};
   // every other element inside #room except the visible ghost's own sprites must be click-through
   for (const el of room.querySelectorAll('*')) {
-    // boards are existing room content, not overlays; links are SVG and unchanged
+    // boards are existing room content, not overlays; links are SVG and unchanged; the 3D canvas
+    // (#room3d, spec haunted-3d) is the room itself at the bottom layer and takes drags to rotate
     if (el.closest('.ghost.visible') || el.closest('#history-card') || el.closest('svg')
-        || el.classList.contains('board')) continue;
+        || el.classList.contains('board') || el.id === 'room3d') continue;
     if (pe(el) !== 'none') out.others.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')
                                           + (el.className && typeof el.className === 'string' ? '.' + el.className : ''));
   }

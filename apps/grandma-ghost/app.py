@@ -60,7 +60,18 @@ log = logging.getLogger("grandma-ghost")
 _RECORDINGS = _ROOT / "recordings"
 _STATIC     = Path(__file__).parent / "static"
 _UDP_PORT   = 5005
-_IMAGES     = {"/ghost.png": "ghost.png", "/ghost-red.png": "ghost-red.png"}
+# Fixed whitelist of static files: request path -> (file in static/, MIME type).
+# Never serve a path taken from the request. Module scripts must be sent as JavaScript.
+_JS, _TXT = "text/javascript; charset=utf-8", "text/plain; charset=utf-8"
+_STATIC_FILES = {
+    "/ghost.png":             ("ghost.png", "image/png"),
+    "/ghost-red.png":         ("ghost-red.png", "image/png"),
+    "/Creepster-Regular.ttf": ("Creepster-Regular.ttf", "font/ttf"),
+    "/OFL.txt":               ("OFL.txt", _TXT),
+    "/three.module.js":       ("three.module.js", _JS),
+    "/three.core.js":         ("three.core.js", _JS),
+    "/three-LICENSE.txt":     ("three-LICENSE.txt", _TXT),
+}
 
 # Board IP → letter, learned from boot/heartbeat lines (matches firmware)
 _BOARD_IPS: dict[str, str] = {
@@ -428,9 +439,18 @@ def _recordings() -> list[dict[str, str]]:
             for f in sorted(_RECORDINGS.glob("*.csv"))]
 
 
+def _telegram_ready() -> bool:
+    """True when the family alert can be sent (both settings present). Never exposes them."""
+    return bool(os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+                and os.environ.get("TELEGRAM_CHAT_ID", "").strip())
+
+
 def _snapshot() -> dict[str, Any]:
     with _lock:
-        return dict(_state)
+        snap = dict(_state)
+    # For the header's "Family alert: on (Telegram)". A yes/no only, never the token or chat id.
+    snap["family_alert"] = "telegram" if _telegram_ready() else "off"
+    return snap
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -441,8 +461,9 @@ class _Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path in ("/", "/index.html"):
             self._file(_STATIC / "index.html", "text/html; charset=utf-8")
-        elif path in _IMAGES:            # fixed whitelist, never a path from the request
-            self._file(_STATIC / _IMAGES[path], "image/png")
+        elif path in _STATIC_FILES:      # fixed whitelist, never a path from the request
+            name, mime = _STATIC_FILES[path]
+            self._file(_STATIC / name, mime)
         elif path == "/api/state":
             self._json({**_snapshot(), "recordings": _recordings()})
         elif path == "/api/recordings":

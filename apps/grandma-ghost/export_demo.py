@@ -131,7 +131,8 @@ def build_site() -> None:
     page = page.replace(marker, '<script src="demo-player.js"></script>\n' + marker)
     (SITE / "index.html").write_text(page, encoding="utf-8", newline="\n")
     shutil.copyfile(HERE / "demo" / "demo-player.js", SITE / "demo-player.js")
-    for name in ("ghost.png", "ghost-red.png", "Creepster-Regular.ttf", "OFL.txt"):
+    for name in ("ghost.png", "ghost-red.png", "Creepster-Regular.ttf", "OFL.txt",
+                 "three.module.js", "three.core.js", "three-LICENSE.txt"):
         shutil.copyfile(HERE / "static" / name, SITE / name)
 
 

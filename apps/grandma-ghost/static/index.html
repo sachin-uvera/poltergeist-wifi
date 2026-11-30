@@ -175,6 +175,21 @@
      Each piece is centred on its zone centre (same toPct mapping and -50% translate as the ghosts),
      sized in percent of #room, so it stays aligned after a resize. Cobwebs are at most 12% of the
      room width minus 20 px, so they end before boards A and B (whose edges start at 12% - 13 px). */
+  /* ── Haunted 3D room (spec haunted-3d) ───────────────────────────────
+     #room3d is the WebGL canvas, first child of #room at z-index 0, so the fog, dust and every
+     overlay (later siblings, or higher z-index) still paint above it. While the 3D view starts or
+     runs, the 2D drawing (links, boards, furniture, cobwebs, echoes, candle light) is hidden. The
+     DOM ghosts stay in the page, transparent, with their classes kept up to date for the checks. */
+  #room3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+            touch-action: none; }
+  body.view-3d-pending #room #links, body.view-3d #room #links,
+  body.view-3d-pending #room .board, body.view-3d #room .board,
+  body.view-3d-pending #room .furniture, body.view-3d #room .furniture,
+  body.view-3d-pending #room .cobweb, body.view-3d #room .cobweb,
+  body.view-3d-pending #room .trail-echo, body.view-3d #room .trail-echo,
+  body.view-3d-pending #room .candle-glow, body.view-3d #room .candle-glow { display: none; }
+  body.view-3d-pending #room .ghost, body.view-3d #room .ghost { opacity: 0 !important; }
+
   #room .furniture, #room .cobweb { position: absolute; z-index: 1; pointer-events: none; }
   #room .furniture { transform: translate(-50%, -50%); }
   #room .furniture-window { min-height: 40px; }
@@ -207,7 +222,7 @@
   #wave-list   { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
   .wave-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
   /* Light greys on --panel: .wave-key #a8a8c0 about 7.5:1, .wave-val #b4b4c8 about 8.5:1 (Req 7.4) */
-  .wave-key { font-size: max(14px, .85rem); color: #a8a8c0; width: 90px; flex-shrink: 0;
+  .wave-key { font-size: max(14px, .85rem); color: #a8a8c0; width: 128px; flex-shrink: 0;
               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wave-band-wrap { flex: 1; min-width: 0; height: 10px; border-radius: 5px; overflow: hidden;
                     background: linear-gradient(180deg, #101014, #1c1c24);
@@ -219,8 +234,10 @@
                box-shadow: 0 0 calc(2px + 8px * var(--b)) rgba(var(--glow), calc(.3 + .6 * var(--b)));
                transition: width .4s, opacity .4s, box-shadow .4s; }
   .wave-band.active { --glow: 57,255,143; }
-  .wave-val { font-size: max(14px, .85rem); color: #b4b4c8; width: 64px; flex-shrink: 0;
-              text-align: right; font-variant-numeric: tabular-nums; }
+  .wave-val { font-size: max(14px, .85rem); color: #b4b4c8; width: 76px; flex-shrink: 0;
+              text-align: right; }
+  .wave-val.stirring, .top-word.stirring { color: #ffd38a; }
+  .wave-val.disturbed, .top-word.disturbed { color: #7dffb8; font-weight: 600; }
 
   /* ── Tombstone log ────────────────────────────────────────────────── */
   #log-panel { grid-column: 2; grid-row: 3; min-height: 0; }
@@ -233,8 +250,10 @@
                 box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.5);
                 line-height: 1.4; display: flex; flex-direction: column; gap: 2px;
                 overflow: hidden; }
-  .event-item .rip { font-size: 14px; letter-spacing: .18em; color: #b4b4c8; text-align: center;
-                     text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 -1px 0 rgba(255,255,255,.12); }
+  /* the time, engraved where "RIP" used to be (routine events carry no RIP) */
+  .event-item .engraved { font-size: 15px; letter-spacing: .2em; color: #b4b4c8; text-align: center;
+                          font-variant-numeric: tabular-nums;
+                          text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 -1px 0 rgba(255,255,255,.12); }
   .event-item .epitaph { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
   .event-item .epitaph-note { color: #d0d0de; overflow-wrap: anywhere; }
   /* red crack for falls: a jagged line drawn with a clipped gradient; no text, click-through */
@@ -244,6 +263,23 @@
     background: linear-gradient(90deg, transparent 45%, var(--red) 45%, var(--red) 55%, transparent 55%);
     clip-path: polygon(40% 0, 70% 18%, 35% 36%, 75% 55%, 40% 74%, 65% 100%, 45% 100%, 20% 74%, 55% 55%, 15% 36%, 50% 18%, 20% 0); }
   .event-item.fall, .event-item.possible_fall { border-color: #6a2a38; border-bottom-color: #14141a; }
+  /* The fall gets its own stone: cracked twice, red-tinted, glowing. Text stays light on dark. */
+  .event-item.fall, .event-item.possible_fall {
+    padding: 10px 14px 11px; border: 1px solid #c03a58; border-bottom-color: #14141a;
+    background: linear-gradient(180deg, #4a2632 0%, #34202a 55%, #1e1418 100%);
+    box-shadow: 0 0 14px 3px rgba(255,56,96,.5), inset 0 1px 0 rgba(255,255,255,.08);
+    animation: stone-glow 1.6s ease-in-out infinite alternate; }
+  .event-item.fall::before, .event-item.possible_fall::before {
+    content: ""; position: absolute; top: 0; left: 22px; width: 12px; height: 70%;
+    pointer-events: none; opacity: .7;
+    background: linear-gradient(90deg, transparent 40%, #ff8aa0 40%, #ff8aa0 60%, transparent 60%);
+    clip-path: polygon(50% 0, 80% 30%, 40% 55%, 70% 100%, 55% 100%, 25% 55%, 62% 30%, 35% 0); }
+  .event-item.fall .engraved, .event-item.possible_fall .engraved { color: #ffc0cc; }
+  .event-item.fall .epitaph, .event-item.possible_fall .epitaph { font-weight: 600; }
+  @keyframes stone-glow { from { box-shadow: 0 0 8px 1px rgba(255,56,96,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+                          to   { box-shadow: 0 0 18px 4px rgba(255,56,96,.65), inset 0 1px 0 rgba(255,255,255,.08); } }
+  body.reduced-motion .event-item.fall, body.reduced-motion .event-item.possible_fall { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .event-item.fall, .event-item.possible_fall { animation: none; } }
   .event-item.inactive { border-color: var(--amber); border-bottom-color: #14141a;
                          box-shadow: 0 0 10px 2px rgba(255,179,71,.55), inset 0 1px 0 rgba(255,255,255,.08); }
 
@@ -271,8 +307,6 @@
      star advances in per-second steps (Req 18.6). */
   #calib-ritual { width: 220px; height: 220px; overflow: visible; }
   #calib-ritual .circle { fill: none; stroke: rgba(180,140,255,.45); stroke-width: 1.5; }
-  #calib-ritual .candle rect { fill: #e8dcc0; }
-  #calib-ritual .candle .flame { fill: #ffc66b; filter: drop-shadow(0 0 4px #ffb347); }
   #calib-star { fill: none; stroke: var(--ghost); stroke-width: 2.5; stroke-linejoin: round;
                 stroke-dasharray: 100; stroke-dashoffset: 100;
                 filter: drop-shadow(0 0 6px var(--purple)); transition: stroke-dashoffset 1s linear; }
@@ -280,14 +314,27 @@
   @media (prefers-reduced-motion: reduce) { #calib-star { transition: none; } }
 
   /* ── Alert bar (acknowledge / restart) ─────────────────────────────── */
-  #alert-bar { display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
-               z-index: 300; align-items: center; gap: 12px; padding: 10px 16px;
-               border-radius: 10px; background: #2a0a12; border: 1px solid var(--red);
-               box-shadow: 0 0 24px rgba(255,56,96,.45); font-weight: 600; }
+  /* The fall banner: the clearest thing on the screen. Solid red, white text (about 6:1),
+     a large white "I'm on my way" button, just below the header so the sound button stays reachable. */
+  #alert-bar { display: none; position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+               z-index: 300; align-items: center; justify-content: center; flex-wrap: wrap;
+               gap: 14px 22px; padding: 16px 26px; width: max-content; max-width: calc(100vw - 32px);
+               border-radius: 14px; background: #b3122e; border: 2px solid #ff9aac; color: #fff;
+               box-shadow: 0 0 0 4px rgba(0,0,0,.55), 0 0 40px 8px rgba(255,40,70,.6); font-weight: 700;
+               animation: banner-glow 1.2s ease-in-out infinite alternate; }
   #alert-bar.show { display: flex; }
-  #alert-bar.amber { background: #2a1d0a; border-color: var(--amber);
-                     box-shadow: 0 0 24px rgba(255,179,71,.35); }
+  #alert-text { font-size: 30px; line-height: 1.15; letter-spacing: .01em; text-shadow: 0 2px 6px rgba(0,0,0,.45); }
   #alert-bar .btn { padding: 6px 14px; font-size: 14px; }
+  #alert-bar #ack-btn { padding: 14px 30px; font-size: 22px; font-weight: 800; border-radius: 12px;
+                        background: #fff; color: #8a0a1e; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  #alert-bar #ack-btn:hover, #alert-bar #ack-btn:focus-visible { background: #ffe8ec; outline: 3px solid #fff; outline-offset: 2px; }
+  #alert-bar.amber { background: #6a4208; border-color: var(--amber); animation: none;
+                     box-shadow: 0 0 0 4px rgba(0,0,0,.55), 0 0 30px 6px rgba(255,179,71,.45); }
+  #alert-bar.amber #ack-btn { color: #5a3606; }
+  @keyframes banner-glow { from { box-shadow: 0 0 0 4px rgba(0,0,0,.55), 0 0 24px 4px rgba(255,40,70,.45); }
+                           to   { box-shadow: 0 0 0 4px rgba(0,0,0,.55), 0 0 48px 12px rgba(255,40,70,.8); } }
+  body.reduced-motion #alert-bar { animation: none; }
+  @media (prefers-reduced-motion: reduce) { #alert-bar { animation: none; } }
 
   /* ── Hosted demo: only what a recording can do ─────────────────────── */
   #demo-note { display: none; font-size: 14px; color: var(--muted); }
@@ -310,9 +357,11 @@
     #rec-select { font-size: 16px; padding: 8px; }        /* 16px stops iOS zooming on focus */
     .btn { padding: 8px 14px; font-size: 14px; }
     #alert-bar { position: sticky; top: 8px; left: auto; transform: none; margin: 8px 10px 0;
-                 flex-wrap: wrap; justify-content: center; gap: 8px; padding: 8px 12px; }
+                 width: auto; max-width: none;
+                 flex-wrap: wrap; justify-content: center; gap: 10px; padding: 12px 14px; }
     #alert-bar .long { display: none; }
-    #alert-text { font-size: 14px; }
+    #alert-text { font-size: 22px; text-align: center; width: 100%; }
+    #alert-bar #ack-btn { flex: 1 1 auto; font-size: 20px; padding: 12px 18px; }
   }
 
   /* ── Alarm overlay ────────────────────────────────────────────────── */
@@ -393,7 +442,19 @@
               background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.85) 100%); }
   #vignette-red { opacity: 0; transition: opacity .4s ease;
                   background: radial-gradient(ellipse at center, transparent 50%, rgba(255,20,50,.55) 100%); }
-  body.alarm-state #vignette-red { opacity: .6; }
+  body.alarm-state #vignette-red { opacity: .6; animation: red-pulse 1.4s ease-in-out infinite alternate; }
+  @keyframes red-pulse { from { opacity: .4; } to { opacity: .9; } }
+  body.reduced-motion.alarm-state #vignette-red { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body.alarm-state #vignette-red { animation: none; } }
+  /* Cracked glass at the screen edges during an alarm: an inline SVG, click-through, decor layer
+     (45), so it paints over the room but under #calib-overlay, #alarm-overlay and #alert-bar. */
+  #crack-glass { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 45; pointer-events: none;
+                 opacity: 0; transition: opacity .25s ease; }
+  #crack-glass path { fill: none; stroke: rgba(255,226,232,.7); stroke-width: 1.4; stroke-linecap: round;
+                      stroke-linejoin: round; vector-effect: non-scaling-stroke;
+                      filter: drop-shadow(0 0 2px rgba(255,40,70,.9)); }
+  #crack-glass path.thin { stroke: rgba(255,210,220,.45); stroke-width: .8; }
+  body.alarm-state #crack-glass { opacity: 1; }
   /* Opening sequence (Req 30): a dark screen with ~1 s of static, then a fade to the room.
      Shown by JS only on the first load of a browser session; click-through, under #calib-overlay
      (100), #alarm-overlay (200) and #alert-bar (300). Never shown under Reduced_Motion (Req 7.2). */
@@ -487,6 +548,71 @@
   }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
   @keyframes flash { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* ── Whose room, and whether the family is told ─────────────────────── */
+  #room-name { font-size: 17px; color: #ffd9a0; letter-spacing: .02em; white-space: nowrap; }
+  #family-alert { font-size: 14px; padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+                  border: 1px solid var(--border); color: #b4b4c8; }
+  #family-alert[hidden] { display: none; }
+  #family-alert.on { border-color: #2f7a4c; color: #8dffc0; background: #0f2418; }
+
+  /* ── Big state word in the room's corner (click-through, decor layer) ── */
+  #room #state-word { position: absolute; right: 14px; bottom: 8px; z-index: 50; pointer-events: none;
+                      font-family: 'Creepster', 'Segoe UI', system-ui, sans-serif; font-size: 34px;
+                      letter-spacing: .08em; line-height: 1.1; color: #8a8aa6;
+                      text-shadow: 0 0 10px rgba(0,0,0,.9), 0 2px 2px #000; transition: color .4s; }
+  #room #state-word.sw-stirring { color: #c8a8ff; text-shadow: 0 0 14px rgba(155,89,255,.8), 0 2px 2px #000; }
+  #room #state-word.sw-present  { color: #bff4ff; text-shadow: 0 0 14px rgba(61,232,255,.7), 0 2px 2px #000; }
+  #room #state-word.sw-still    { color: #ffc46b; text-shadow: 0 0 14px rgba(255,179,71,.8), 0 2px 2px #000; }
+  #room #state-word.sw-fallen   { color: #ff5a78; font-size: 44px;
+                            text-shadow: 0 0 18px rgba(255,40,70,.95), 0 2px 2px #000;
+                            animation: sw-pulse 1s ease-in-out infinite alternate; }
+  @keyframes sw-pulse { from { opacity: 1; } to { opacity: .72; } }
+  body.reduced-motion #room #state-word.sw-fallen { animation: none; }
+  @media (prefers-reduced-motion: reduce) { #room #state-word.sw-fallen { animation: none; } }
+
+  /* ── Strongest links: three live waveforms in plain words ────────────── */
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #spirit-toggle { font-size: 14px; padding: 4px 10px; white-space: nowrap; }
+  #top-links { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  #top-links .top-wait { color: #a8a8c0; font-size: 14px; }
+  .top-link { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .top-head { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+  .top-name { color: #e8e8f0; }
+  .top-word { color: #a8a8c0; }
+  .top-wave { display: block; width: 100%; height: 30px; border-radius: 5px;
+              background: linear-gradient(180deg, #101014, #18181f); border: 1px solid var(--border); }
+  #spirit-full { flex: 1; min-height: 0; display: none; flex-direction: column; gap: 10px; }
+  #wave-panel.spirit-open #spirit-full { display: flex; }
+  #wave-panel.spirit-open #top-links { display: none; }
+
+  /* ── Exorcise ritual: four candles light one by one as calibration fills ── */
+  #calib-candles { display: flex; gap: 34px; align-items: flex-end; height: 64px; }
+  .calib-candle { position: relative; width: 16px; height: 40px; border-radius: 3px 3px 2px 2px;
+                  background: linear-gradient(90deg, #cdbf9f, #f1e6cc 45%, #b9aa88); }
+  .calib-candle::before { content: ""; position: absolute; left: 7px; top: -6px; width: 2px; height: 7px;
+                          background: #2a2018; border-radius: 1px; }
+  .calib-candle .flame { position: absolute; left: 50%; bottom: 100%; width: 12px; height: 20px;
+                         margin: 0 0 3px -6px; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+                         background: radial-gradient(ellipse at 50% 70%, #fff6d8 0, #ffc66b 45%, rgba(255,140,40,0) 75%);
+                         filter: drop-shadow(0 0 8px #ffb347); opacity: 0; transform: scale(.2);
+                         transform-origin: 50% 100%; transition: opacity .5s, transform .5s; }
+  .calib-candle.lit .flame { opacity: 1; transform: scale(1); animation: candle-flicker 1.3s ease-in-out infinite alternate; }
+  @keyframes candle-flicker { 0% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(.94, 1.06) rotate(1deg); }
+                              100% { transform: scale(1.03, .96) rotate(2deg); } }
+  body.reduced-motion .calib-candle .flame { transition: none; }
+  body.reduced-motion .calib-candle.lit .flame { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .calib-candle .flame { transition: none; }
+    .calib-candle.lit .flame { animation: none; }
+  }
+
+  @media (max-width: 860px) {
+    #room #state-word { font-size: 26px; right: 10px; }
+    #room #state-word.sw-fallen { font-size: 32px; }
+    #room-name { font-size: 15px; }
+    #top-links { max-height: none; }
+  }
 </style>
 </head>
 <body>
@@ -495,10 +621,33 @@
 <div id="opening-overlay" hidden aria-hidden="true"></div>
 <div id="vignette" class="vignette"></div>
 <div id="vignette-red" class="vignette"></div>
+<!-- cracked glass at the screen edges, shown only during an alarm -->
+<svg id="crack-glass" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <g transform="scale(.6)">
+    <path d="M0 9 L4 6 L9 7 L14 3 L17 0"/>
+    <path d="M4 6 L6 13 L5 19 L8 26"/>
+    <path d="M4 6 L11 12 L15 11 L21 16"/>
+    <path class="thin" d="M9 7 L11 12 L6 13 M14 3 L15 11 M5 19 L12 17 L15 11"/>
+  </g>
+  <g transform="translate(100 100) scale(.6) translate(-100 -100)">
+    <path d="M100 88 L95 92 L90 91 L85 95 L82 100"/>
+    <path d="M95 92 L93 85 L94 79 L91 72"/>
+    <path d="M95 92 L88 86 L84 87 L78 83"/>
+    <path class="thin" d="M90 91 L88 86 L93 85 M85 95 L84 87 M94 79 L87 81 L84 87"/>
+  </g>
+  <g transform="translate(100 0) scale(.6) translate(-100 0)">
+    <path d="M100 4 L96 7 L97 13 M96 7 L91 5 L88 9"/>
+    <path class="thin" d="M97 13 L92 11 L91 5"/>
+  </g>
+  <g transform="translate(0 100) scale(.6) translate(0 -100)">
+    <path d="M0 95 L5 93 L7 97 L6 100 M5 93 L8 88 L13 89"/>
+    <path class="thin" d="M8 88 L10 94 L7 97"/>
+  </g>
+</svg>
 
 <div id="alert-bar">
   <span id="alert-text"></span>
-  <button class="btn btn-purple" id="ack-btn">✅ Acknowledge</button>
+  <button class="btn" id="ack-btn">I'm on my way</button>
   <button class="btn btn-ghost" id="restart-btn" style="display:none">↻ Restart<span class="long"> replay</span></button>
 </div>
 
@@ -507,12 +656,14 @@
     <circle class="circle" r="84"/>
     <path id="calib-star" pathLength="100"
           d="M0,-70 L41.14,56.63 L-66.57,-21.63 L66.57,-21.63 L-41.14,56.63 Z"/>
-    <g class="candle" transform="translate(0,-84)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
-    <g class="candle" transform="translate(79.89,-25.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
-    <g class="candle" transform="translate(49.37,67.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
-    <g class="candle" transform="translate(-49.37,67.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
-    <g class="candle" transform="translate(-79.89,-25.96)"><rect x="-3" y="-2" width="6" height="12"/><ellipse class="flame" cy="-7" rx="2.6" ry="5"/></g>
   </svg>
+  <!-- four candles, lit one by one as the calibration fills -->
+  <div id="calib-candles" aria-hidden="true">
+    <span class="calib-candle"><i class="flame"></i></span>
+    <span class="calib-candle"><i class="flame"></i></span>
+    <span class="calib-candle"><i class="flame"></i></span>
+    <span class="calib-candle"><i class="flame"></i></span>
+  </div>
   <div id="calib-countdown">60</div>
   <div id="calib-label">Exorcising the room… stand clear</div>
 </div>
@@ -523,9 +674,11 @@
   <header>
     <span style="font-size:1.6rem">👻</span>
     <h1 id="title">Grandma Ghost</h1>
+    <span id="room-name" title="Ba is Gujarati for grandmother">Ba's room</span>
     <span id="status-badge">idle</span>
     <button class="btn btn-ghost" id="sound-btn" title="Browsers keep a page silent until you click it">🔇 Enable sound</button>
     <span id="demo-note">recorded demo</span>
+    <span id="family-alert" hidden></span>
     <div class="spacer"></div>
     <div class="toggle-wrap">
       <span>Replay</span>
@@ -540,7 +693,7 @@
 
   <!-- ── Floor plan ─────────────────────────────────────────────────── -->
   <div class="panel" id="floor-panel">
-    <div class="panel-title">Haunted floor plan</div>
+    <div class="panel-title" id="room-title">Ba's room · haunted floor plan</div>
     <div id="room">
       <div class="fog fog-a"></div>
       <div class="fog fog-b"></div>
@@ -564,6 +717,8 @@
       <div class="board" data-board="C">C</div>
       <div class="board" data-board="D">D</div>
       <div id="room-empty">the room is empty…</div>
+      <!-- the room's state in one big word (EMPTY / STIRRING / PRESENT / STILL / FALLEN) -->
+      <div id="state-word" class="sw-empty">EMPTY</div>
       <!-- one ghost per person; the second only appears when two people are detected -->
       <div class="ghost" id="ghost-0">
         <img class="sprite cyan" src="ghost.png" alt="ghost">
@@ -584,9 +739,17 @@
 
   <!-- ── Waveform ────────────────────────────────────────────────────── -->
   <div class="panel" id="wave-panel">
-    <div class="panel-title">Live motion scores</div>
-    <div class="spirit-dial" aria-hidden="true"><div id="spirit-needle"></div></div>
-    <div id="wave-list"></div>
+    <div class="panel-head">
+      <div class="panel-title" id="wave-title">Strongest links</div>
+      <button class="btn btn-ghost" id="spirit-toggle" aria-expanded="false" aria-controls="spirit-full">📻 Spirit box</button>
+    </div>
+    <!-- the three most disturbed links, in words, each with a live waveform -->
+    <div id="top-links"><div class="top-wait">Listening for the boards…</div></div>
+    <!-- the spirit box: every link, behind the toggle -->
+    <div id="spirit-full">
+      <div class="spirit-dial" aria-hidden="true"><div id="spirit-needle"></div></div>
+      <div id="wave-list"></div>
+    </div>
   </div>
 
   <!-- ── Tombstone log + replay controls ────────────────────────────── -->
@@ -693,6 +856,111 @@ function epitaphFor(event, lastGhostXY, furniture, hhmm) {
     if (zone) return { epitaph: `Fell near the ${zone}, ${hhmm}`, secondary: event.text };
   }
   return { epitaph: event.text, secondary: null };
+}
+
+// ── Plain-language helpers (pure) ─────────────────────────────────────────────
+const PERSON_NAME = "Ba";            // Gujarati for grandmother: whose room this is
+
+// "A/CSI-B" (board A hears board B) -> "AB". Both directions of a pair give the same key.
+function pairOf(key) {
+  const m = String(key == null ? "" : key).trim().match(/^([A-D])\/CSI-([A-D])$/);
+  return m && m[1] !== m[2] ? [m[1], m[2]].sort().join("") : null;
+}
+function pairLabel(pair) { return "Link " + pair[0] + "↔" + pair[1]; }
+
+// A link's resting level: the 20th percentile of its recent scores (0 with no history).
+function restingLevel(history) {
+  const v = (history || []).filter(Number.isFinite).sort((a, b) => a - b);
+  return v.length ? v[Math.floor((v.length - 1) * 0.2)] : 0;
+}
+
+// How far a score sits above the link's resting level: 0..1, where 1 is 60% of maxScore above it.
+function linkLevel(score, rest, maxScore) {
+  if (!Number.isFinite(score) || !(maxScore > 0)) return 0;
+  const v = (score - (Number.isFinite(rest) ? rest : 0)) / (maxScore * 0.6);
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
+}
+
+// The word for a link: the hub's own "active" flag always reads as disturbed.
+function levelWord(level, active) {
+  const l = Number.isFinite(level) ? level : 0;
+  if (active || l >= 0.75) return "disturbed";
+  if (l >= 0.35) return "stirring";
+  return "calm";
+}
+
+const STATE_WORDS = { empty: "EMPTY", moving: "STIRRING", present: "PRESENT",
+                      inactive_too_long: "STILL", possible_fall: "FALLEN", fall: "FALLEN" };
+function stateWord(state) {
+  return STATE_WORDS[state] || String(state == null ? "" : state).replace(/_/g, " ").toUpperCase();
+}
+
+// "0:07", "12:30", "1:02:03"
+function sinceText(secs) {
+  const s = Math.max(0, Math.floor(Number.isFinite(secs) ? secs : 0));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
+}
+
+// The alert banner's words, or null when the state needs no banner.
+function bannerText(state, secs, name) {
+  const who = name || PERSON_NAME;
+  const head = state === "fall" ? `${who} has fallen`
+             : state === "possible_fall" ? `${who} may have fallen`
+             : state === "inactive_too_long" ? `${who} hasn't moved for a while`
+             : null;
+  return head ? `${head} · ${sinceText(secs)} ago` : null;
+}
+
+// How unsure the position is, 0..1, from the pair levels: 0 when one link clearly stands out,
+// 1 when nothing stands out (all calm, or the next links are as disturbed as the strongest).
+function wispUncertainty(levels) {
+  const v = (levels || []).filter(Number.isFinite).sort((a, b) => b - a);
+  if (!v.length || v[0] < 0.05) return 1;
+  const next = ((v[1] || 0) + (v[2] || 0)) / 2;
+  return Math.min(1, Math.max(0, next / v[0]));
+}
+
+// Replay picker: "empty_20261125_060145.csv" -> "Empty room · 25 Nov, 11:31 am".
+// Recordings are stamped in UTC; the time is shown in the room's own time zone (IST, UTC+5:30).
+const RECORDING_NAMES = { empty: "Empty room", fall: "Fall onto the mat", sitting: "Sitting still",
+                          fan: "Ceiling fan running", walk: "Walking, with pauses" };
+const ROOM_UTC_OFFSET_MIN = 330;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function recordingLabel(rec) {
+  const r = rec || {};
+  const file = String(r.filename || "");
+  const label = String(r.label || file.split("_")[0] || "recording");
+  const name = r.title || RECORDING_NAMES[label]
+            || (label.charAt(0).toUpperCase() + label.slice(1)).replace(/_/g, " ");
+  const m = file.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})\.csv$/i);
+  if (!m) return name;
+  const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  if (!Number.isFinite(utc)) return name;
+  const d = new Date(utc + ROOM_UTC_OFFSET_MIN * 60000);
+  const h = d.getUTCHours(), mi = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${name} · ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${h % 12 || 12}:${mi} ${h < 12 ? "am" : "pm"}`;
+}
+
+// Tombstone wording: the time is engraved separately, so the trailing ", HH:MM" goes, and link
+// keys read as pairs ("near A/CSI-B, B/CSI-A" -> "near link A↔B").
+function prettyEventText(text) {
+  const s = String(text == null ? "" : text).replace(/,\s*\d{1,2}:\d{2}\s*$/, "");
+  const i = s.indexOf(" near ");
+  if (i < 0) return s;
+  const items = s.slice(i + 6).split(/,\s*/).map(k => k.trim()).filter(Boolean);
+  const pairs = items.map(pairOf);
+  if (!items.length || pairs.some(p => !p)) return s;
+  const uniq = [...new Set(pairs.map(p => p[0] + "↔" + p[1]))];
+  return s.slice(0, i) + " near " + (uniq.length === 1 ? "link " : "links ") + uniq.join(", ");
+}
+
+// The time to engrave: the event's own, else the one at the end of its text, else now.
+function eventTime(e, nowHHMM) {
+  if (e && typeof e.ts === "string" && e.ts) return e.ts;
+  const m = String((e && e.text) || "").match(/(\d{1,2}:\d{2})\s*$/);
+  return m ? m[1] : nowHHMM;
 }
 
 // Haunting history card (Req 26.1, 26.2, 26.4). events is oldest first, exactly the
@@ -815,7 +1083,7 @@ function unlockSound() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const p = audioCtx.state === "suspended" ? audioCtx.resume() : Promise.resolve();
-    const after = () => { updateSoundBtn(); syncDrone(); };
+    const after = () => { updateSoundBtn(); syncDrone(); syncHum(); };
     p.then(after, updateSoundBtn);
   } catch (err) {
     console.warn("Audio:", err);
@@ -941,8 +1209,8 @@ function startDrone() {
   });
 }
 
-// Fade to silence in 0.5 s and stop the oscillators, well inside the 1 s limit.
-function stopDrone() {
+// Fade to silence in 0.5 s (or fadeS) and stop the oscillators, well inside the 1 s limit.
+function stopDrone(fadeS = 0.5) {
   if (!droneNodes) return;
   const { oscs, gain } = droneNodes;
   droneNodes = null;
@@ -950,17 +1218,78 @@ function stopDrone() {
     const t = audioCtx.currentTime;
     gain.gain.cancelScheduledValues(t);
     gain.gain.setValueAtTime(gain.gain.value, t);
-    gain.gain.linearRampToValueAtTime(0, t + 0.5);
-    oscs.forEach(o => { try { o.stop(t + 0.6); } catch (e) {} });
+    gain.gain.linearRampToValueAtTime(0, t + fadeS);
+    oscs.forEach(o => { try { o.stop(t + fadeS + 0.1); } catch (e) {} });
   } catch (err) {
     console.warn("Audio:", err);
   }
 }
 
-// Drone plays only while sound is on and ambience is not muted.
+// On a fall the low drone cuts to silence (60 ms), so the siren stands alone.
+const DRONE_CUT_S = 0.06;
+function inAlarm(state) { return state === "fall" || state === "possible_fall"; }
+
+// Drone plays only while sound is on, ambience is not muted and no fall is flagged.
 function syncDrone() {
-  if (soundOn() && !ambienceMuted) startDrone();
-  else stopDrone();
+  if (soundOn() && !ambienceMuted && !inAlarm(currentState)) startDrone();
+  else stopDrone(inAlarm(currentState) ? DRONE_CUT_S : 0.5);
+}
+
+// ── Thread hum ────────────────────────────────────────────────────────────────
+// One low sine (about 98 Hz, rising a little with the disturbance) on Ambient_Gain, so the
+// mute and ducking apply. Silent while every thread is calm and louder as the most disturbed one
+// brightens. Off when the room is empty, during a fall (the room falls silent) and when muted.
+const HUM_FREQ = 98;
+const HUM_LEVEL = 0.3;
+let humNodes = null;            // {osc, gain} while the hum is playing
+
+function syncHum() {
+  const alarm = inAlarm(currentState);
+  if (!soundOn() || ambienceMuted || currentState === "empty" || alarm) {
+    stopHum(alarm ? DRONE_CUT_S : 0.4);
+    return;
+  }
+  if (!humNodes) {
+    ambientPlay((ctx, bus) => {
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = ambientFreqGuard(HUM_FREQ);
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 260;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, t);
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(bus);
+      osc.start(t);
+      humNodes = { osc, gain };
+    });
+  }
+  if (!humNodes) return;
+  try {
+    const level = maxPairLevel(), t = audioCtx.currentTime;
+    humNodes.gain.gain.setTargetAtTime(HUM_LEVEL * Math.min(1, Math.max(0, (level - 0.2) / 0.8)), t, 0.35);
+    humNodes.osc.frequency.setTargetAtTime(ambientFreqGuard(HUM_FREQ + 16 * level), t, 0.5);
+  } catch (err) {
+    console.warn("Audio:", err);
+  }
+}
+
+function stopHum(fadeS) {
+  if (!humNodes) return;
+  const { osc, gain } = humNodes;
+  humNodes = null;
+  try {
+    const t = audioCtx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + fadeS);
+    osc.stop(t + fadeS + 0.1);
+  } catch (err) {
+    console.warn("Audio:", err);
+  }
 }
 
 // ── Ghost sound events (Req 19) ───────────────────────────────────────────────
@@ -1311,6 +1640,7 @@ function handleMsg(msg) {
     setRoomLight(lastActive);
     renderEvents(msg.events || []);
     if (msg.recordings) populateRecordingSelect(msg.recordings);
+    setFamilyAlert(msg.family_alert);
     setMode(msg.mode || "idle", msg.recording || "");
     applyState(msg.room_state || "empty");
     renderRoom(lastGhosts, msg.room_state || "empty", lastActive);
@@ -1347,6 +1677,7 @@ function setMode(mode, recording) {
   currentMode = mode;
   if (modeChanged) resetBoardTracking();
   if (mode !== "replay") hideSeanceCard();      // Req 29.6: no card outside replay
+  if (modeChanged || (recording || "") !== currentRecording) resetLinkTracking();
   currentRecording = recording || "";
   document.getElementById("mode-toggle").checked = (mode === "live");
   updateBadge();
@@ -1365,11 +1696,60 @@ function updateAlertBar() {
   const text = ACK_TEXT[currentState];
   bar.classList.toggle("show", !!text);
   bar.classList.toggle("amber", currentState === "inactive_too_long");
-  if (text) document.getElementById("alert-text").textContent = text;
+  if (text) {
+    bar.title = text;                 // the short form, e.g. "🚨 Fall detected"
+    refreshBannerText();
+  }
+  syncBannerTimer(!!text);
   // A replay can be run again from the start; live monitoring just carries on after acknowledging.
   document.getElementById("restart-btn").style.display =
     (currentMode !== "live" && currentRecording) ? "" : "none";
 }
+
+// "Ba has fallen · 0:12 ago": the clock starts when the alert starts on this page and keeps
+// running through possible_fall -> fall, since that is the same fall.
+let alertSince = 0;             // performance.now() when the current alert started, 0 when none
+let bannerTimer = null;
+
+function trackAlertStart(prev, state) {
+  if (!ACK_TEXT[state]) { alertSince = 0; return; }
+  if (!alertSince || !ACK_TEXT[prev]) alertSince = performance.now();
+}
+
+function refreshBannerText() {
+  const secs = alertSince ? (performance.now() - alertSince) / 1000 : 0;
+  document.getElementById("alert-text").textContent =
+    bannerText(currentState, secs, PERSON_NAME) || ACK_TEXT[currentState] || "";
+}
+
+function syncBannerTimer(on) {
+  if (on && bannerTimer === null) bannerTimer = setInterval(refreshBannerText, 1000);
+  if (!on && bannerTimer !== null) { clearInterval(bannerTimer); bannerTimer = null; }
+}
+
+// ── Big state word and the family-alert chip ──────────────────────────────────
+function updateStateWord() {
+  const el = document.getElementById("state-word");
+  if (!el) return;
+  const w = stateWord(currentState);
+  el.textContent = w;
+  el.className = "sw-" + w.toLowerCase().replace(/[^a-z]+/g, "-");
+}
+
+// The hub says "telegram" when its .env has both Telegram settings, else "off". The hosted demo
+// has no hub and sends no alerts.
+function setFamilyAlert(value) {
+  const el = document.getElementById("family-alert");
+  if (!el) return;
+  let text = null;
+  if (DEMO) text = "Family alert: off in recorded demo";
+  else if (value === "telegram") text = "Family alert: on (Telegram)";
+  else if (value === "off") text = "Family alert: off";
+  el.hidden = !text;
+  if (text) el.textContent = text;
+  el.classList.toggle("on", !DEMO && value === "telegram");
+}
+setFamilyAlert(null);
 
 function updateBadge() {
   const b = document.getElementById("status-badge");
@@ -1578,6 +1958,9 @@ function renderRoom(ghosts, roomState, activeLinks) {
     el.classList.toggle("mood-calm", ghostMood[i] === 'calm');
     el.classList.toggle("mood-agitated", ghostMood[i] === 'agitated');
   });
+
+  // 3D room (spec haunted-3d): the same positions, alarm state and moods drive the 3D figures.
+  updateGhosts3d(shown, down);
 
   // Glowing eyes (Req 23.2): a hidden or down ghost looks straight ahead (eyes closed by CSS).
   [0, 1].forEach(i => {
@@ -1797,8 +2180,148 @@ if (HAS_HOVER) {
 }
 
 function renderScores(scores, activeLinks) {
-  renderWaveBars(scores, new Set(activeLinks));
+  noteScores3d(scores);
+  const activeSet = new Set(activeLinks);
+  noteLinks(scores, activeSet);
+  renderWaveBars(scores, activeSet);
+  renderTopLinks();
 }
+
+// ── Link disturbance in plain words ───────────────────────────────────────────
+// Each link keeps its last LINK_HISTORY scores; its resting level is their 20th percentile, so
+// a link that is always a little noisy still reads "calm". A pair (A↔B) takes the stronger of
+// its two directions. The threads in the 3D room, the hum and the top-3 list all read these.
+const LINK_HISTORY = 30;
+const WAVE_POINTS = 40;         // samples drawn in each live waveform
+let linkHistory = {};           // key -> recent scores
+let linkLevels = {};            // key -> 0..1 for the latest tick
+let pairLevels = {};            // "AB" -> 0..1 for the latest tick (an active link counts as >= 0.8)
+let pairActive = {};            // "AB" -> true when the hub flags either direction as active
+let pairWave = {};              // "AB" -> recent raw scores (0..1 of MAX_SCORE) for the waveform
+let pairRank = {};              // "AB" -> smoothed level, so the top 3 do not reshuffle every tick
+
+function noteLinks(scores, activeSet) {
+  const levels = {}, pairs = {}, act = {}, raw = {};
+  Object.keys(scores || {}).forEach(k => {
+    const v = Number.isFinite(scores[k]) ? scores[k] : 0;
+    const h = linkHistory[k] || (linkHistory[k] = []);
+    h.push(v);
+    if (h.length > LINK_HISTORY) h.shift();
+    levels[k] = linkLevel(v, restingLevel(h), MAX_SCORE);
+    const p = pairOf(k);
+    if (!p) return;
+    pairs[p] = Math.max(pairs[p] || 0, levels[k]);
+    raw[p] = Math.max(raw[p] || 0, clampBand(v, MAX_SCORE).width);
+    if (activeSet.has(k)) act[p] = true;
+  });
+  Object.keys(act).forEach(p => { pairs[p] = Math.max(pairs[p], 0.8); });
+  linkLevels = levels;
+  pairLevels = pairs;
+  pairActive = act;
+  Object.keys(raw).forEach(p => {
+    const w = pairWave[p] || (pairWave[p] = []);
+    w.push(raw[p]);
+    if (w.length > WAVE_POINTS) w.shift();
+    pairRank[p] = 0.5 * (pairRank[p] || 0) + 0.5 * pairs[p];
+  });
+}
+
+// A new mode or recording starts every link's resting level afresh.
+function resetLinkTracking() {
+  linkHistory = {}; linkLevels = {}; pairLevels = {}; pairActive = {}; pairWave = {}; pairRank = {};
+}
+
+function maxPairLevel() {
+  const v = Object.values(pairLevels).filter(Number.isFinite);
+  return v.length ? Math.max(...v) : 0;
+}
+
+// The three most disturbed links, each with its word and a live waveform.
+function renderTopLinks() {
+  const box = document.getElementById("top-links");
+  if (!box) return;
+  const top = Object.keys(pairLevels)
+    .sort((a, b) => ((pairRank[b] || 0) - (pairRank[a] || 0)) || a.localeCompare(b))
+    .slice(0, 3);
+  if (!top.length) {
+    if (!box.querySelector(".top-wait")) {
+      box.textContent = "";
+      const w = document.createElement("div");
+      w.className = "top-wait";
+      w.textContent = "Listening for the boards…";
+      box.appendChild(w);
+    }
+    return;
+  }
+  if (box.querySelector(".top-wait") || box.children.length !== top.length) {
+    box.textContent = "";
+    top.forEach(() => {
+      const row = document.createElement("div");
+      row.className = "top-link";
+      const head = document.createElement("div");
+      head.className = "top-head";
+      const name = document.createElement("span");
+      name.className = "top-name";
+      const word = document.createElement("span");
+      word.className = "top-word";
+      head.append(name, word);
+      const wave = document.createElement("canvas");
+      wave.className = "top-wave";
+      wave.setAttribute("aria-hidden", "true");
+      row.append(head, wave);
+      box.appendChild(row);
+    });
+  }
+  if (document.getElementById("wave-panel").classList.contains("spirit-open")) return;
+  top.forEach((p, i) => {
+    const row = box.children[i];
+    const word = levelWord(pairLevels[p], pairActive[p]);
+    row.querySelector(".top-name").textContent = pairLabel(p);
+    const w = row.querySelector(".top-word");
+    w.textContent = word;
+    w.className = "top-word " + word;
+    drawWave(row.querySelector(".top-wave"), pairWave[p] || [], word);
+  });
+}
+
+function drawWave(canvas, values, word) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+  const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  const g = canvas.getContext("2d");
+  if (!g) return;
+  g.clearRect(0, 0, w, h);
+  if (values.length < 2) return;
+  const col = word === "disturbed" ? "125,255,184" : word === "stirring" ? "255,211,138" : "155,89,255";
+  const step = w / (WAVE_POINTS - 1), off = WAVE_POINTS - values.length;
+  const y = v => h - 2 * dpr - Math.sqrt(Math.min(1, Math.max(0, v))) * (h - 4 * dpr);
+  g.beginPath();
+  values.forEach((v, i) => (i ? g.lineTo : g.moveTo).call(g, (off + i) * step, y(v)));
+  g.strokeStyle = `rgba(${col},.95)`;
+  g.lineWidth = 1.5 * dpr;
+  g.shadowColor = `rgba(${col},.8)`;
+  g.shadowBlur = 4 * dpr;
+  g.stroke();
+  g.lineTo((off + values.length - 1) * step, h);
+  g.lineTo(off * step, h);
+  g.closePath();
+  g.shadowBlur = 0;
+  g.fillStyle = `rgba(${col},.12)`;
+  g.fill();
+}
+
+// The spirit box: every link and the dial, behind a toggle. Opening it swaps out the top 3.
+document.getElementById("spirit-toggle").addEventListener("click", () => {
+  const panel = document.getElementById("wave-panel");
+  const btn = document.getElementById("spirit-toggle");
+  const open = panel.classList.toggle("spirit-open");
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "Strongest links" : "📻 Spirit box";
+  document.getElementById("wave-title").textContent = open ? "Every link" : "Strongest links";
+  if (!open) renderTopLinks();
+});
 
 // ── Spirit-box dial (Req 17) ──────────────────────────────────────────────────
 const MAX_SCORE = 0.35;   // full-scale value of the dial
@@ -1807,16 +2330,28 @@ function renderWaveBars(scores, activeSet) {
   const list = document.getElementById("wave-list");
   const keys = Object.keys(scores).sort();
 
-  // Add rows for new keys
+  // Add rows for new keys. "A/CSI-B" is board A hearing board B: "Link A↔B · B→A".
   keys.forEach(k => {
     if (!document.getElementById("wave-" + k)) {
       const row = document.createElement("div");
       row.className = "wave-row";
       row.id = "wave-row-" + k;
-      row.innerHTML = `
-        <span class="wave-key">${k}</span>
-        <div class="wave-band-wrap"><div class="wave-band" id="wave-${k}"></div></div>
-        <span class="wave-val" id="waveval-${k}">0.0000</span>`;
+      const p = pairOf(k), m = String(k).match(/^([A-D])\/CSI-([A-D])$/);
+      const key = document.createElement("span");
+      key.className = "wave-key";
+      key.textContent = p && m ? `${pairLabel(p)} · ${m[2]}→${m[1]}` : k;
+      key.title = k;
+      const wrap = document.createElement("div");
+      wrap.className = "wave-band-wrap";
+      const band = document.createElement("div");
+      band.className = "wave-band";
+      band.id = "wave-" + k;
+      wrap.appendChild(band);
+      const val = document.createElement("span");
+      val.className = "wave-val";
+      val.id = "waveval-" + k;
+      val.textContent = "calm";
+      row.append(key, wrap, val);
       list.appendChild(row);
     }
   });
@@ -1832,7 +2367,12 @@ function renderWaveBars(scores, activeSet) {
       band.style.setProperty("--b", b.brightness.toFixed(3));
       band.classList.toggle("active", activeSet.has(k));
     }
-    if (val) val.textContent = v.toFixed(4);
+    if (val) {
+      const word = levelWord(linkLevels[k], activeSet.has(k));
+      val.textContent = word;
+      val.className = "wave-val " + word;
+      val.title = "motion score " + v.toFixed(4);
+    }
   });
 
   // Needle sweeps to the highest score; rests at the left end when all scores are 0
@@ -1909,9 +2449,12 @@ function applyState(state) {
   thunderOnFall(prev, state);
   seanceOnState(state);
   syncDrone();
+  syncHum();
   updateSoundBtn();
   updateBadge();
+  trackAlertStart(prev, state);
   updateAlertBar();
+  updateStateWord();
 }
 
 // ── Tombstone log ─────────────────────────────────────────────────────────────
@@ -1936,21 +2479,23 @@ function prependEvent(e) {
 function makeEventEl(e) {
   const div = document.createElement("div");
   div.className = "event-item " + (e.kind || "");
-  const hhmm = new Date().toTimeString().slice(0, 5);
+  const hhmm = eventTime(e, new Date().toTimeString().slice(0, 5));
   const xy = lastGhostXY.find(p => p) || null;
   const ep = epitaphFor(e, xy, FURNITURE, hhmm);
-  const rip = document.createElement("span");
-  rip.className = "rip";
-  rip.textContent = "RIP";  // the epitaph already starts with e.icon (Req 14.1)
+  div.title = String(e.text || "");     // the hub's exact wording, on hover
+  // Only the time is engraved (no "RIP" on routine events); the epitaph starts with e.icon.
+  const time = document.createElement("span");
+  time.className = "engraved";
+  time.textContent = hhmm;
   const epi = document.createElement("span");
   epi.className = "epitaph";
-  epi.textContent = ep.epitaph;
-  div.appendChild(rip);
+  epi.textContent = prettyEventText(ep.epitaph);
+  div.appendChild(time);
   div.appendChild(epi);
   if (ep.secondary) {
     const note = document.createElement("span");
     note.className = "epitaph-note";
-    note.textContent = ep.secondary;
+    note.textContent = prettyEventText(ep.secondary);
     div.appendChild(note);
   }
   return div;
@@ -1970,6 +2515,7 @@ function showCalibOverlay(secsLeft) {
   const done = calibTotal > 0 && Number.isFinite(left)
     ? Math.min(1, Math.max(0, 1 - left / calibTotal)) : 0;
   document.getElementById("calib-star").style.strokeDashoffset = String(100 * (1 - done));
+  lightCalibCandles(done);
   syncStaticSweep();
 }
 function hideCalibOverlay() {
@@ -1977,6 +2523,15 @@ function hideCalibOverlay() {
   calibTotal = 0;
   document.getElementById("calib-overlay").classList.remove("show");
   document.getElementById("calib-star").style.strokeDashoffset = "100";
+  lightCalibCandles(0);
+}
+
+// Four candles, lit one by one as the calibration fills (12, 27, 42 and 57 s into 60 s).
+const CALIB_CANDLE_AT = [0.2, 0.45, 0.7, 0.95];
+function lightCalibCandles(done) {
+  document.querySelectorAll("#calib-candles .calib-candle").forEach((c, i) => {
+    c.classList.toggle("lit", done >= CALIB_CANDLE_AT[i]);
+  });
 }
 
 // ── Exorcise ritual sound (Req 18.3-18.5) ─────────────────────────────────────
@@ -2111,7 +2666,8 @@ function populateRecordingSelect(recs) {
   recs.forEach(r => {
     const opt = document.createElement("option");
     opt.value       = r.label;
-    opt.textContent = r.title || r.filename;
+    opt.textContent = recordingLabel(r);
+    if (r.filename) opt.title = r.filename;
     sel.appendChild(opt);
   });
 }
@@ -2170,6 +2726,7 @@ function setAmbienceMuted(muted) {
     stopAmbientTails();
   }
   syncDrone();
+  syncHum();
   syncStaticSweep();
   updateSoundBtn();
 }
@@ -2216,6 +2773,837 @@ document.getElementById("status-badge").addEventListener("click", () => {
   alarmActive = false;
   alarmDismissed = true;
 });
+
+// ── Haunted 3D room (spec .kiro/specs/haunted-3d) ─────────────────────────────
+// three.js r187 (MIT, static/three-LICENSE.txt) is vendored in static/ and loaded with a dynamic
+// import from a relative path, so it works at "/" on the hub and under "/poltergeist-wifi/" on
+// GitHub Pages, and is never downloaded for ?view=2d. If WebGL is missing, the import fails, or it
+// takes longer than VIEW3D_TIMEOUT_MS, the 2D room stays exactly as it was (Req 1.2).
+const VIEW3D_TIMEOUT_MS = 3000;
+const ROOM3D_SIZE = 10;                 // the floor is ROOM3D_SIZE x ROOM3D_SIZE world units
+
+// Pure: does the URL ask for the 2D room?
+function wantView3d(search) {
+  return !/(?:^|[?&])view=2d(?:&|$)/.test(search || "");
+}
+
+// Pure: Room_Coordinates (x, y in 0..1) -> floor position (world x, z), with the same 12% margin
+// the 2D room uses, so the boards sit at the corners and FURNITURE zones line up.
+function roomToWorld(x, y) {
+  const m = MARGIN / 100;
+  const span = v => (m + v * (1 - 2 * m) - 0.5) * ROOM3D_SIZE;
+  return { x: span(x), z: span(y) };
+}
+
+function webglAvailable() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch (e) {
+    return false;
+  }
+}
+
+// Everything the 3D view owns. GG_3D exposes read-only facts for the checks.
+const room3d = { active: false, frames: 0, renderer: null, scene: null, camera: null,
+                 boards: {}, raf: 0, ghosts: [], maxScore: 0, THREE: null, red: null,
+                 threads: [], lamp: null, fog: [], motes: null };
+
+// ── 3D wisp ───────────────────────────────────────────────────────────────────
+// Illustration only. The boards estimate WHERE the disturbance is (one position per person),
+// not a body or a pose, so the person is drawn as a wisp: a translucent pale cyan-white glow with
+// a wavering tail and trailing particles, hovering over the detected spot. Its outer glow grows
+// when the position is less certain (wispUncertainty). On a fall it drops to the floor, flattens
+// and turns red; it fades out when the room is empty.
+const WISP3D_HOVER = 1.3;            // height of the wisp's heart above the floor while upright
+const WISP3D_TAIL = 4;               // tail puffs under the heart
+const WISP3D_TRAIL = 26;             // trail particles per wisp (world space, left behind)
+
+// Pure: move `cur` toward `target`, frame-rate independent; never overshoots, never NaN.
+function easeToward(cur, target, dt, rate) {
+  const c = Number.isFinite(cur) ? cur : target;
+  if (!Number.isFinite(target)) return Number.isFinite(cur) ? cur : 0;
+  const k = 1 - Math.exp(-Math.max(0, rate) * Math.max(0, Number.isFinite(dt) ? dt : 0));
+  return c + (target - c) * k;
+}
+
+function noteScores3d(scores) {
+  let m = 0;
+  for (const k in (scores || {})) m = Math.max(m, Number(scores[k]) || 0);
+  room3d.maxScore = m;
+}
+
+function makeBlobTexture(THREE) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.35, "rgba(255,255,255,.75)");
+  grad.addColorStop(0.7, "rgba(255,255,255,.18)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildGhosts3d(THREE, scene) {
+  const tex = makeBlobTexture(THREE);
+  const glowSprite = hex => new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, color: hex, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  for (let i = 0; i < 2; i++) {
+    const group = new THREE.Group();          // at the person's floor position
+    const aura = glowSprite(0x58d2ff);        // the uncertainty glow: wider when less sure
+    const glow = glowSprite(0xa8f0ff);
+    const tail = [];
+    for (let k = 0; k < WISP3D_TAIL; k++) tail.push(glowSprite(0xc4f4ff));
+    const core = glowSprite(0xf2fdff);        // the bright heart
+    group.add(aura, glow, ...tail, core);
+    // a soft signal footprint on the floor under the wisp
+    const halo = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 2.4),
+      new THREE.MeshBasicMaterial({ map: tex, color: 0x2fd6ff, transparent: true, opacity: 0,
+                                    blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.y = 0.012;
+    group.add(halo);
+    group.visible = false;
+    scene.add(group);
+    // trail particles live in the scene, not the group, so they stay where the wisp has been
+    const trail = [];
+    for (let k = 0; k < WISP3D_TRAIL; k++) {
+      const sp = glowSprite(0xcff6ff);
+      sp.visible = false;
+      scene.add(sp);
+      trail.push({ sp, age: 1, life: 1, vx: 0, vy: 0, vz: 0, size: 0.2 });
+    }
+    room3d.ghosts.push({ group, core, glow, aura, tail, halo, trail, nextPuff: 0, pos: null,
+                         target: null, fade: 0, want: false, downK: 0, wantDown: false,
+                         agitated: false, unc: 1, wantUnc: 1, y: WISP3D_HOVER });
+  }
+}
+
+// Called from renderRoom() with the ghosts actually shown (none while the room is empty).
+function updateGhosts3d(shown, down) {
+  if (!room3d.active) { room3d.pending = { shown: (shown || []).slice(), down }; return; }
+  const unc = wispUncertainty(Object.values(pairLevels));
+  room3d.ghosts.forEach((gh, i) => {
+    const g = shown[i];
+    gh.want = !!g;
+    gh.wantDown = !!g && down;
+    gh.agitated = ghostMood[i] === 'agitated';
+    gh.wantUnc = unc;
+    if (g) {
+      gh.target = roomToWorld(g.x, g.y);
+      if (!gh.pos || gh.fade < 0.02) gh.pos = { x: gh.target.x, z: gh.target.z };   // appear in place
+    }
+  });
+}
+
+function animateGhosts3d(dt, t) {
+  const intensity = Math.min(1, room3d.maxScore / MAX_SCORE);
+  const red = room3d.red;
+  const tint = (sp, hex, k) => sp.material.color.setHex(hex).lerp(red, k);
+  room3d.ghosts.forEach((gh, i) => {
+    gh.fade = easeToward(gh.fade, gh.want ? 1 : 0, dt, gh.want ? 2.5 : 1.6);
+    gh.downK = easeToward(gh.downK, gh.wantDown ? 1 : 0, dt, 3);
+    gh.unc = easeToward(gh.unc, gh.wantUnc, dt, 1.5);
+    animateTrail3d(gh, dt);
+    gh.group.visible = gh.fade > 0.01;
+    if (!gh.group.visible || !gh.pos) return;
+    let speed = 0;                                    // world units per second
+    if (gh.target) {                                  // glide to the latest position
+      const px = gh.pos.x, pz = gh.pos.z;
+      gh.pos.x = easeToward(gh.pos.x, gh.target.x, dt, 2.2);
+      gh.pos.z = easeToward(gh.pos.z, gh.target.z, dt, 2.2);
+      speed = Math.hypot(gh.pos.x - px, gh.pos.z - pz) / Math.max(dt, 1e-3);
+    }
+    gh.group.position.set(gh.pos.x, 0, gh.pos.z);
+    const d = gh.downK, still = REDUCED_MOTION;
+    // The fall: the heart drops to just above the floor and flattens out.
+    const bob = still ? 0 : 0.08 * Math.sin(t * 1.4 + i * 2.1) * (1 - d);
+    const y = WISP3D_HOVER * (1 - d) + 0.24 * d + bob;
+    gh.y = y;
+    const sx = 1 + 0.6 * d, sy = 1 - 0.5 * d;
+    const breathe = still ? 1 : 1 + 0.06 * Math.sin(t * (d > 0.5 ? 5 : 2) + i);
+    gh.core.position.set(0, y, 0);
+    gh.core.scale.set(0.8 * sx * breathe, 1.0 * sy * breathe, 1);
+    tint(gh.core, 0xf2fdff, 0.6 * d);
+    gh.core.material.opacity = gh.fade * 0.95;
+    gh.glow.position.set(0, y - 0.05, 0);
+    gh.glow.scale.set(1.7 * sx, 2.0 * sy, 1);
+    tint(gh.glow, 0xa8f0ff, 0.8 * d);
+    gh.glow.material.opacity = gh.fade * (0.45 + 0.2 * intensity);
+    // the aura: its radius grows with the uncertainty, and it thins as it spreads
+    const r = 2.0 + 3.4 * gh.unc;
+    gh.aura.position.set(0, y - 0.1 * (1 - d), 0);
+    gh.aura.scale.set(r * sx, r * sy, 1);
+    tint(gh.aura, 0x58d2ff, 0.9 * d);
+    gh.aura.material.opacity = gh.fade * 0.22 / (1 + 0.9 * gh.unc);
+    // tail: puffs trailing under the heart (along the floor after a fall), wavering
+    const wave = still ? 0 : (gh.agitated ? 2 : 1);
+    gh.tail.forEach((sp, k) => {
+      const n = k + 1;
+      const sway = wave * 0.07 * n * Math.sin(t * 2.2 - k * 0.8 + i * 3);
+      sp.position.set(sway - 0.32 * n * d, y - 0.3 * n * (1 - d), 0.03 * n);
+      const s = 0.62 * (1 - k * 0.17);
+      sp.scale.set(s * sx, s * 1.15 * sy, 1);
+      tint(sp, 0xc4f4ff, 0.8 * d);
+      sp.material.opacity = gh.fade * (0.5 - k * 0.09) * (1 - 0.4 * d);
+    });
+    // trailing particles: more while gliding, few once fallen, none under Reduced_Motion
+    if (!still && gh.want && t >= gh.nextPuff) {
+      spawnPuff3d(gh, y, d);
+      gh.nextPuff = t + (speed > 0.3 ? 0.045 : 0.16) * (d > 0.5 ? 3 : 1);
+    }
+    gh.halo.scale.setScalar(0.8 + 0.8 * gh.unc);
+    gh.halo.material.color.setHex(0x2fd6ff).lerp(red, d);
+    gh.halo.material.opacity = gh.fade * 0.3;
+    syncMirror3d(gh, i);
+  });
+  placeBubble(document.getElementById("room"));     // keep the speech bubble above the wisp
+}
+
+function spawnPuff3d(gh, y, d) {
+  const p = gh.trail.find(q => q.age >= 1);
+  if (!p) return;
+  p.age = 0;
+  p.life = 1.3 + Math.random() * 0.9;
+  p.size = 0.16 + Math.random() * 0.18;
+  p.vx = (Math.random() - 0.5) * 0.25;
+  p.vz = (Math.random() - 0.5) * 0.25;
+  p.vy = d > 0.5 ? 0.05 : 0.12 + Math.random() * 0.15;
+  p.down = d;
+  p.sp.position.set(gh.pos.x + (Math.random() - 0.5) * 0.3,
+                    y - 0.15 - Math.random() * 0.6 * (1 - d),
+                    gh.pos.z + (Math.random() - 0.5) * 0.3);
+  p.sp.visible = true;
+}
+
+function animateTrail3d(gh, dt) {
+  gh.trail.forEach(p => {
+    if (p.age >= 1) { p.sp.visible = false; return; }
+    p.age = Math.min(1, p.age + dt / p.life);
+    p.sp.position.x += p.vx * dt;
+    p.sp.position.y += p.vy * dt;
+    p.sp.position.z += p.vz * dt;
+    const s = p.size * (1 - 0.5 * p.age);
+    p.sp.scale.set(s, s, 1);
+    p.sp.material.color.setHex(0xcff6ff).lerp(room3d.red, 0.8 * (p.down || 0));
+    p.sp.material.opacity = (1 - p.age) * 0.5 * gh.fade;
+  });
+}
+
+// ── Ghostly threads: the Wi-Fi links between the lanterns ─────────────────────
+// One thread per board pair (A↔B, A↔C, …), a thin glowing ribbon with a soft halo, sagging a
+// little between the lanterns. A calm thread glows faintly. A disturbed one brightens, turns
+// from violet to cyan-white and ripples, faster and wider the more it is disturbed
+// (pairLevels). No ripple under Reduced_Motion: the thread only brightens.
+const THREAD_SEGS = 48;
+const THREAD_Y = 0.77;               // the height of the lantern boxes
+
+function threadTexture(THREE) {
+  const c = document.createElement("canvas");
+  c.width = 4; c.height = 64;
+  const g = c.getContext("2d");
+  const grad = g.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0, "rgba(255,255,255,0)");
+  grad.addColorStop(0.5, "rgba(255,255,255,1)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 4, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildThreads3d(THREE, scene) {
+  const tex = threadTexture(THREE);
+  const ribbon = () => {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array((THREAD_SEGS + 1) * 2 * 3), uv = new Float32Array((THREAD_SEGS + 1) * 2 * 2);
+    const idx = [];
+    for (let i = 0; i <= THREAD_SEGS; i++) {
+      uv.set([i / THREAD_SEGS, 0, i / THREAD_SEGS, 1], i * 4);
+      if (i < THREAD_SEGS) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      map: tex, color: 0x8b7dff, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  const ids = Object.keys(BOARD_XY).sort();
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const [ax, ay] = BOARD_XY[ids[i]], [bx, by] = BOARD_XY[ids[j]];
+    room3d.threads.push({ pair: ids[i] + ids[j], a: roomToWorld(ax, ay), b: roomToWorld(bx, by),
+                          core: ribbon(), glow: ribbon(), level: 0, phase: (i * 3 + j) * 1.7 });
+  }
+  room3d.threadCalm = new THREE.Color(0x8b7dff);
+  room3d.threadHot = new THREE.Color(0xc8f6ff);
+}
+
+function animateThreads3d(dt, t) {
+  room3d.threads.forEach(th => {
+    const target = (pairLevels[th.pair] || 0) * (currentState === "empty" ? 0.5 : 1);
+    th.level = easeToward(th.level, target, dt, 3);
+    const L = th.level;
+    const amp = REDUCED_MOTION ? 0 : 0.015 + 0.2 * L;
+    const speed = 2 + 6 * L, waves = 2 + 2 * L;
+    const dx = th.b.x - th.a.x, dz = th.b.z - th.a.z, len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len;
+    [[th.core, 0.05], [th.glow, 0.42]].forEach(([mesh, width]) => {
+      const pos = mesh.geometry.attributes.position.array, hw = width / 2;
+      for (let i = 0; i <= THREAD_SEGS; i++) {
+        const u = i / THREAD_SEGS, env = Math.sin(Math.PI * u);
+        const lift = amp * env * Math.sin(u * Math.PI * 2 * waves - t * speed + th.phase);
+        const side = 0.35 * amp * env * Math.sin(u * Math.PI * 3 + t * speed * 0.7 + th.phase);
+        const cx = th.a.x + dx * u + nx * side, cz = th.a.z + dz * u + nz * side;
+        const cy = THREAD_Y - 0.18 * env + lift;
+        pos.set([cx - nx * hw, cy, cz - nz * hw, cx + nx * hw, cy, cz + nz * hw], i * 6);
+      }
+      mesh.geometry.attributes.position.needsUpdate = true;
+      mesh.material.color.copy(room3d.threadCalm).lerp(room3d.threadHot, L);
+    });
+    th.core.material.opacity = 0.18 + 0.8 * L;
+    th.glow.material.opacity = 0.05 + 0.32 * L;
+  });
+}
+
+// Move the transparent DOM ghost (#ghost-N) over the 3D figure's screen box each frame, so the
+// speech bubble sits above the 3D head and a click on the figure opens the history card.
+function syncMirror3d(gh, i) {
+  const el = document.getElementById("ghost-" + i);
+  if (!el || !el.classList.contains("visible") || !room3d.camera) return;
+  const room = document.getElementById("room");
+  const w = room.clientWidth, h = room.clientHeight;
+  const V = room3d.THREE.Vector3;
+  // upright: floor to the top of the glow; fallen: a low, wide glow on the floor
+  const d = gh.downK;
+  const top = new V(gh.pos.x, gh.y + 0.95 * (1 - d) + 0.4 * d, gh.pos.z).project(room3d.camera);
+  const foot = new V(gh.pos.x, 0, gh.pos.z).project(room3d.camera);
+  const px = v => ({ x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h });
+  const a = px(top), b = px(foot);
+  const hgt = Math.min(h, Math.max(24, b.y - a.y));
+  const wid = Math.min(w, Math.max(24, hgt * (0.6 + 1.8 * d)));
+  // kept inside #room, like the 2D ghost
+  const cx = Math.min(Math.max(b.x, wid / 2), w - wid / 2);
+  const cy = Math.min(Math.max(a.y + hgt / 2, hgt / 2), h - hgt / 2);
+  el.style.width = wid + "px";
+  el.style.height = hgt + "px";
+  el.style.left = cx + "px";
+  el.style.top = cy + "px";
+}
+
+function makeLabel(THREE, letter) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  g.font = "600 40px 'Segoe UI', system-ui, sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#b9a8ff";
+  g.fillText(letter, 32, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  s.scale.set(0.55, 0.55, 1);
+  return s;
+}
+
+// ── The room shell: floor, walls, ceiling, window, door, lamp, furniture ─────
+// A dollhouse cutaway: there is no front wall, and the back and side walls are one-sided (they
+// face into the room), so the camera always sees inside. The ceiling is a real slab around the
+// top of the walls (its rim and crown moulding show from above); over the middle it is open, so
+// it never hides the floor, the boards or the figure.
+const ROOM3D_WALL = 5.4;      // walls at x = ±5.4 and z = -5.4; the boards stand at ±3.8
+const ROOM3D_HEIGHT = 3.2;    // ceiling height in world units (the figure is about 3 tall)
+
+function canvasTexture(THREE, size, draw, repeat) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  draw(c.getContext("2d"), size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  if (repeat) tex.repeat.set(repeat[0], repeat[1]);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function floorboardTexture(THREE) {
+  return canvasTexture(THREE, 512, (g, n) => {
+    const rows = 8, h = n / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = -((r * 97) % 180);
+      while (x < n) {
+        const len = 150 + ((r * 31 + x * 7) % 120);
+        const shade = 22 + ((r * 13 + Math.floor(x)) % 9);
+        g.fillStyle = `rgb(${shade + 10},${shade + 4},${shade})`;
+        g.fillRect(x, r * h, len, h);
+        g.strokeStyle = "rgba(0,0,0,.55)";
+        g.lineWidth = 2;
+        g.strokeRect(x, r * h, len, h);
+        for (let k = 0; k < 5; k++) {          // faint wood grain
+          g.strokeStyle = "rgba(255,230,200,.035)";
+          g.beginPath();
+          const y = r * h + 6 + k * (h - 12) / 4;
+          g.moveTo(x + 4, y);
+          g.bezierCurveTo(x + len * .3, y + 3, x + len * .7, y - 3, x + len - 4, y);
+          g.stroke();
+        }
+        x += len;
+      }
+    }
+  }, [3, 3]);
+}
+
+function wallpaperTexture(THREE) {
+  return canvasTexture(THREE, 256, (g, n) => {
+    g.fillStyle = "#1c1424";
+    g.fillRect(0, 0, n, n);
+    for (let x = 0; x < n; x += 32) {          // stripes
+      g.fillStyle = "rgba(120,90,150,.10)";
+      g.fillRect(x, 0, 10, n);
+    }
+    g.strokeStyle = "rgba(170,130,200,.09)";   // faded diamond pattern between the stripes
+    g.lineWidth = 1.5;
+    for (let y = 0; y < n; y += 32) for (let x = 0; x < n; x += 32) {
+      g.beginPath();
+      g.moveTo(x + 21, y + 4); g.lineTo(x + 28, y + 16); g.lineTo(x + 21, y + 28); g.lineTo(x + 14, y + 16);
+      g.closePath();
+      g.stroke();
+    }
+  }, [6, 2]);
+}
+
+function buildRoomShell3d(THREE, scene) {
+  const W = ROOM3D_WALL, H = ROOM3D_HEIGHT, D = 2 * W;
+  const box = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    scene.add(m);
+    return m;
+  };
+
+  // floor: dark wooden boards
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(D, D),
+    new THREE.MeshStandardMaterial({ map: floorboardTexture(THREE), color: 0xd0b8b0, roughness: 0.8 }));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  // walls: one-sided planes facing into the room
+  const paper = wallpaperTexture(THREE);
+  const wallMat = new THREE.MeshStandardMaterial({ map: paper, color: 0xe0d0f0, roughness: 0.95 });
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallMat);
+  back.position.set(0, H / 2, -W);
+  const sideTex = paper.clone();
+  sideTex.needsUpdate = true;
+  const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, color: 0xc0b0d4, roughness: 0.95 });
+  const left = new THREE.Mesh(new THREE.PlaneGeometry(D, H), sideMat);
+  left.rotation.y = Math.PI / 2;
+  left.position.set(-W, H / 2, 0);
+  const right = new THREE.Mesh(new THREE.PlaneGeometry(D, H), sideMat);
+  right.rotation.y = -Math.PI / 2;
+  right.position.set(W, H / 2, 0);
+  scene.add(back, left, right);
+
+  // ceiling: a full plane facing down (seen only from inside, never from the camera above), plus a
+  // slab around the top of the three walls with a rim, and crown moulding where wall meets ceiling
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(D, D),
+    new THREE.MeshStandardMaterial({ color: 0x17121d, roughness: 1 }));
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = H;
+  scene.add(ceiling);
+  const slabMat = new THREE.MeshStandardMaterial({ color: 0x2a2232, roughness: 0.9 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0x3a3046, roughness: 0.7 });
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0x4a3e58, roughness: 0.6 });
+  const S = 0.9, T = 0.16;                               // slab depth and thickness
+  box(D + 0.3, T, S, slabMat, 0, H + T / 2, -W + S / 2 - 0.15);
+  box(S, T, D + 0.15, slabMat, -W + S / 2 - 0.15, H + T / 2, 0.075);
+  box(S, T, D + 0.15, slabMat, W - S / 2 + 0.15, H + T / 2, 0.075);
+  box(D + 0.3, 0.06, 0.08, rimMat, 0, H + T + 0.03, -W + S - 0.15);        // inner rim of the slab
+  box(0.08, 0.06, D - S + 0.3, rimMat, -W + S - 0.15, H + T + 0.03, S / 2);
+  box(0.08, 0.06, D - S + 0.3, rimMat, W - S + 0.15, H + T + 0.03, S / 2);
+  box(D, 0.14, 0.12, crownMat, 0, H - 0.07, -W + 0.06);                    // crown moulding
+  box(0.12, 0.14, D, crownMat, -W + 0.06, H - 0.07, 0);
+  box(0.12, 0.14, D, crownMat, W - 0.06, H - 0.07, 0);
+
+  // corner posts at the open front, and skirting boards along the walls
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x2c2232, roughness: 0.7 });
+  box(0.22, H + T, 0.22, trimMat, -W, (H + T) / 2, W);
+  box(0.22, H + T, 0.22, trimMat, W, (H + T) / 2, W);
+  box(D, 0.18, 0.06, trimMat, 0, 0.09, -W + 0.03);
+  box(0.06, 0.18, D, trimMat, -W + 0.03, 0.09, 0);
+  box(0.06, 0.18, D, trimMat, W - 0.03, 0.09, 0);
+
+  // window on the back wall at the FURNITURE window zone, with the moon and a beam of moonlight
+  const win = FURNITURE.window;
+  const wx = roomToWorld(win.x + win.w / 2, 0).x;
+  const ww = 2.2, wh = 1.5, wy = 1.85;
+  // moonlit night sky in the panes (no moon disc: it sat right behind the wisp's head)
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh),
+    new THREE.MeshBasicMaterial({ map: canvasTexture(THREE, 128, (g, n) => {
+      const grad = g.createLinearGradient(0, 0, 0, n);
+      grad.addColorStop(0, "#2a3f78");
+      grad.addColorStop(1, "#122044");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, n, n);
+    }) }));
+  glass.position.set(wx, wy, -W + 0.01);
+  scene.add(glass);
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x3a2e40, roughness: 0.6 });
+  box(ww + 0.16, 0.08, 0.1, frameMat, wx, wy + wh / 2, -W + 0.05);
+  box(ww + 0.16, 0.12, 0.18, frameMat, wx, wy - wh / 2, -W + 0.09);       // sill
+  box(0.08, wh, 0.1, frameMat, wx - ww / 2, wy, -W + 0.05);
+  box(0.08, wh, 0.1, frameMat, wx + ww / 2, wy, -W + 0.05);
+  box(0.05, wh, 0.06, frameMat, wx, wy, -W + 0.04);                       // cross bars
+  box(ww, 0.05, 0.06, frameMat, wx, wy, -W + 0.04);
+  const moonLight = new THREE.SpotLight(0x9fb4ff, 75, 18, Math.PI / 5, 0.6, 1.2);
+  moonLight.position.set(wx, wy, -W + 0.2);
+  moonLight.target.position.set(wx * 0.6, 0, 0.5);
+  scene.add(moonLight, moonLight.target);
+  // the beam: a wide faint cone with a brighter inner core, so the light visibly streams in
+  const from = new THREE.Vector3(wx, wy, -W), to = new THREE.Vector3(wx * 0.6, 0, 0.5);
+  const dir = to.clone().sub(from).normalize();
+  [[0.9, 2.2, 0.055], [0.55, 1.4, 0.05]].forEach(([r0, r1, op]) => {
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 1, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x5a78d8, transparent: true, opacity: op,
+                                    blending: THREE.AdditiveBlending, depthWrite: false,
+                                    side: THREE.DoubleSide }));
+    beam.scale.y = from.distanceTo(to);
+    beam.position.copy(from).add(to).multiplyScalar(0.5);
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+    scene.add(beam);
+  });
+  // the window's four panes of moonlight on the floor where the beam lands
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.4),
+    new THREE.MeshBasicMaterial({ map: canvasTexture(THREE, 128, (g, n) => {
+      g.filter = "blur(6px)";
+      g.fillStyle = "#fff";
+      const m = 14, gap = 8, s = (n - 2 * m - gap) / 2;
+      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([i, j]) =>
+        g.fillRect(m + i * (s + gap), m + j * (s + gap), s, s));
+    }), color: 0x8fa6ff, transparent: true, opacity: 0.2,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+  patch.rotation.x = -Math.PI / 2;
+  patch.position.set(to.x, 0.02, to.z);
+  scene.add(patch);
+  // dust motes drifting slowly inside the beam
+  const MOTES = 70, mote = [];
+  const motePos = new Float32Array(MOTES * 3);
+  for (let k = 0; k < MOTES; k++) {
+    mote.push({ s: Math.random(), a: Math.random() * Math.PI * 2, r: Math.sqrt(Math.random()) * 0.8,
+                v: 0.006 + Math.random() * 0.01 });
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+  const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+    map: makeBlobTexture(THREE), color: 0xc8d4ff, size: 0.07, transparent: true, opacity: 0.7,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  motes.frustumCulled = false;
+  scene.add(motes);
+  const side1 = new THREE.Vector3(1, 0, 0).cross(dir).normalize(), side2 = dir.clone().cross(side1).normalize();
+  room3d.motes = { points: motes, mote, from, dir, len: from.distanceTo(to), side1, side2,
+                   r0: 0.9, r1: 2.2 };
+  animateMotes3d(0, 0);
+
+  // a door on the left wall
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x2a1c18, roughness: 0.75 });
+  box(0.06, 2.3, 1.15, doorMat, -W + 0.04, 1.15, -2.2);
+  box(0.08, 2.42, 0.08, trimMat, -W + 0.05, 1.21, -2.2 - 0.62);
+  box(0.08, 2.42, 0.08, trimMat, -W + 0.05, 1.21, -2.2 + 0.62);
+  box(0.08, 0.08, 1.32, trimMat, -W + 0.05, 2.38, -2.2);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8),
+    new THREE.MeshStandardMaterial({ color: 0x9a8050, metalness: 0.8, roughness: 0.3 }));
+  knob.position.set(-W + 0.12, 1.1, -2.2 + 0.42);
+  scene.add(knob);
+
+  // a hanging lamp near the back on a cord from the ceiling, a warm glow. It hangs from a pivot
+  // at the ceiling so it can sway with the motion in the room and flicker on a fall.
+  const lampX = 2.2, lampZ = -3.2, drop = 0.9;
+  const pivot = new THREE.Group();
+  pivot.position.set(lampX, H, lampZ);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, drop, 6),
+    new THREE.MeshBasicMaterial({ color: 0x111111 }));
+  cord.position.y = -drop / 2;
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 20, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x3a2a20, emissive: 0x3a1c08, side: THREE.DoubleSide }));
+  shade.position.y = -drop;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffc070 }));
+  bulb.position.y = -drop - 0.1;
+  const lamp = new THREE.PointLight(0xffa850, 18, 11, 1.5);
+  lamp.position.y = -drop - 0.2;
+  pivot.add(cord, shade, bulb, lamp);
+  scene.add(pivot);
+  room3d.lamp = { pivot, light: lamp, bulb, shade, base: 18, amp: 0, dipUntil: 0, history: [] };
+
+  // furniture at the FURNITURE zones (the same zones the epitaphs use): a bed and a chair
+  const zone = z => {
+    const a = roomToWorld(z.x, z.y), b = roomToWorld(z.x + z.w, z.y + z.h);
+    return { cx: (a.x + b.x) / 2, cz: (a.z + b.z) / 2, w: b.x - a.x, d: b.z - a.z };
+  };
+  // a little brighter than the walls (and faintly self-lit) so the bed and chair read in the dark
+  const wood = new THREE.MeshStandardMaterial({ color: 0x5a4048, emissive: 0x0e080a, roughness: 0.75 });
+  const bed = zone(FURNITURE.bed);
+  box(bed.w, 0.28, bed.d, wood, bed.cx, 0.14, bed.cz);                                   // frame
+  box(bed.w - 0.1, 0.18, bed.d - 0.1,
+      new THREE.MeshStandardMaterial({ color: 0x626a88, emissive: 0x0a0b12, roughness: 1 }),
+      bed.cx, 0.37, bed.cz);
+  box(bed.w * 0.6, 0.06, bed.d - 0.06,
+      new THREE.MeshStandardMaterial({ color: 0x3e5482, emissive: 0x080c16, roughness: 1 }),
+      bed.cx + bed.w * 0.18, 0.49, bed.cz);                                              // blanket
+  box(0.5, 0.12, bed.d * 0.7,
+      new THREE.MeshStandardMaterial({ color: 0x9a98aa, emissive: 0x101014, roughness: 1 }),
+      bed.cx - bed.w / 2 + 0.42, 0.52, bed.cz);                                          // pillow
+  box(0.1, 0.9, bed.d, wood, bed.cx - bed.w / 2 + 0.05, 0.45, bed.cz);                   // headboard
+  const ch = zone(FURNITURE.chair), seatY = 0.5;
+  box(ch.w * 0.8, 0.08, ch.d * 0.8, wood, ch.cx, seatY, ch.cz);
+  box(ch.w * 0.8, 0.75, 0.07, wood, ch.cx, seatY + 0.42, ch.cz - ch.d * 0.4);           // back rest
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) =>
+    box(0.06, seatY, 0.06, wood, ch.cx + sx * ch.w * 0.36, seatY / 2, ch.cz + sz * ch.d * 0.36));
+
+  buildFloorFog3d(THREE, scene);
+}
+
+// ── Atmosphere: floor fog, beam motes, the lamp ───────────────────────────────
+// Two thin layers of fog just above the floor, drifting slowly in opposite directions
+// (still under Reduced_Motion).
+function buildFloorFog3d(THREE, scene) {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tex = canvasTexture(THREE, 256, (g, n) => {
+    for (let k = 0; k < 70; k++) {
+      const x = rnd() * n, y = rnd() * n, r = 20 + rnd() * 60;
+      [-n, 0, n].forEach(ox => [-n, 0, n].forEach(oy => {   // drawn 9 times so the texture tiles
+        const grad = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        grad.addColorStop(0, `rgba(255,255,255,${(0.05 + rnd() * 0.05).toFixed(3)})`);
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = grad;
+        g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
+      }));
+    }
+  }, [2, 2]);
+  [[0.16, 0x7a80b8, 0.26, 1], [0.38, 0x6a7098, 0.17, -1]].forEach(([y, hex, op, dirX], k) => {
+    const t = k ? tex.clone() : tex;
+    t.needsUpdate = true;
+    const fog = new THREE.Mesh(new THREE.PlaneGeometry(2 * ROOM3D_WALL, 2 * ROOM3D_WALL),
+      new THREE.MeshBasicMaterial({ map: t, color: hex, transparent: true, opacity: op,
+                                    blending: THREE.AdditiveBlending, depthWrite: false }));
+    fog.rotation.x = -Math.PI / 2;
+    fog.position.y = y;
+    scene.add(fog);
+    room3d.fog.push({ tex: t, dirX });
+  });
+}
+
+function animateFog3d(dt) {
+  if (REDUCED_MOTION) return;
+  room3d.fog.forEach(f => {
+    f.tex.offset.x = (f.tex.offset.x + f.dirX * dt * 0.006) % 1;
+    f.tex.offset.y = (f.tex.offset.y + dt * 0.002) % 1;
+  });
+}
+
+function animateMotes3d(dt, t) {
+  const m = room3d.motes;
+  if (!m) return;
+  const pos = m.points.geometry.attributes.position.array;
+  m.mote.forEach((p, k) => {
+    if (!REDUCED_MOTION) {
+      p.s = (p.s + p.v * dt) % 1;                       // drift down the beam
+      p.a += dt * 0.15;
+    }
+    const along = 0.08 + p.s * 0.88;
+    const r = (m.r0 + (m.r1 - m.r0) * along) * p.r;
+    const wob = REDUCED_MOTION ? 0 : 0.05 * Math.sin(t * 0.7 + k);
+    const c = Math.cos(p.a) * r, s = Math.sin(p.a) * r;
+    pos[k * 3]     = m.from.x + m.dir.x * m.len * along + m.side1.x * c + m.side2.x * s + wob;
+    pos[k * 3 + 1] = m.from.y + m.dir.y * m.len * along + m.side1.y * c + m.side2.y * s;
+    pos[k * 3 + 2] = m.from.z + m.dir.z * m.len * along + m.side1.z * c + m.side2.z * s;
+  });
+  m.points.geometry.attributes.position.needsUpdate = true;
+}
+
+// The lamp sways a little more when the room is disturbed, and on a fall it flickers: short
+// dips, at most 3 per second (flickerGate). Neither happens under Reduced_Motion.
+function animateLamp3d(dt, t) {
+  const L = room3d.lamp;
+  if (!L) return;
+  const busy = currentState === "empty" ? 0 : maxPairLevel();
+  L.amp = easeToward(L.amp, REDUCED_MOTION ? 0 : 0.025 + 0.11 * busy, dt, 1.2);
+  L.pivot.rotation.z = L.amp * Math.sin(t * 1.25);
+  L.pivot.rotation.x = L.amp * 0.6 * Math.sin(t * 0.9 + 1);
+  let k = 1;
+  if (inAlarm(currentState) && !REDUCED_MOTION) {
+    const now = performance.now();
+    if (now >= L.dipUntil && Math.random() < dt * 6) {
+      const g = flickerGate(L.history, now, 1000, 3);
+      L.history = g.history;
+      if (g.allow) L.dipUntil = now + 60 + Math.random() * 90;
+    }
+    if (now < L.dipUntil) k = 0.1;
+  }
+  L.light.intensity = L.base * k;
+  L.bulb.material.color.setHex(k < 1 ? 0x4a2a10 : 0xffc070);
+}
+
+function buildScene3d(THREE) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x040406);
+
+  scene.add(new THREE.HemisphereLight(0x6a5c90, 0x1c1626, 2.2));
+  scene.fog = new THREE.Fog(0x040406, 20, 40);       // a little depth haze toward the back
+  buildRoomShell3d(THREE, scene);
+
+  // the four boards: small glowing boxes on thin posts, at the same corners as the 2D room
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x1c1c2c, roughness: 0.8 });
+  const glowTex = makeBlobTexture(THREE);
+  Object.keys(BOARD_XY).forEach(id => {
+    const [bx, by] = BOARD_XY[id];
+    const p = roomToWorld(bx, by);
+    const group = new THREE.Group();
+    group.position.set(p.x, 0, p.z);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.7, 10), postMat);
+    post.position.y = 0.35;
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.14, 0.3),
+      new THREE.MeshStandardMaterial({ color: 0x1a1030, emissive: 0x9b59ff, emissiveIntensity: 0.9 }));
+    box.position.y = 0.77;
+    // a soft purple pool of light on the floor, painted rather than lit (real lights on every
+    // board made the walls and floor several times more costly to draw)
+    const light = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6),
+      new THREE.MeshBasicMaterial({ map: glowTex, color: 0x9b59ff, transparent: true, opacity: 0.45,
+                                    blending: THREE.AdditiveBlending, depthWrite: false }));
+    light.rotation.x = -Math.PI / 2;
+    light.position.y = 0.015;
+    const label = makeLabel(THREE, id);
+    label.position.y = 1.25;
+    group.add(post, box, light, label);
+    scene.add(group);
+    room3d.boards[id] = { group, box, light };
+  });
+  buildThreads3d(THREE, scene);
+  buildGhosts3d(THREE, scene);
+  return scene;
+}
+
+function frameCamera3d() {
+  const room = document.getElementById("room");
+  const w = Math.max(1, room.clientWidth), h = Math.max(1, room.clientHeight);
+  const cam = room3d.camera;
+  cam.aspect = w / h;
+  // Fixed cinematic angle: 35 degrees above the floor, looking at its centre from the D-C side,
+  // far enough back that the whole floor fits whatever the aspect ratio.
+  const pitch = 35 * Math.PI / 180;
+  const fitH = ROOM3D_SIZE * 0.62 / Math.tan(cam.fov * Math.PI / 360);
+  const dist = fitH / Math.min(1, cam.aspect * 0.9);
+  cam.position.set(0, Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+  cam.lookAt(0, 0, 0.4);
+  cam.updateProjectionMatrix();
+  room3d.renderer.setSize(w, h, false);
+}
+
+function startView3d(THREE) {
+  const room = document.getElementById("room");
+  const canvas = document.createElement("canvas");
+  canvas.id = "room3d";
+  canvas.setAttribute("aria-hidden", "true");
+  room.insertBefore(canvas, room.firstChild);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));   // Req 9.2
+  room3d.renderer = renderer;
+  room3d.THREE = THREE;
+  room3d.red = new THREE.Color(0xff2040);
+  room3d.scene = buildScene3d(THREE);
+  room3d.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  frameCamera3d();
+  new ResizeObserver(frameCamera3d).observe(room);
+
+  room3d.active = true;
+  document.body.classList.add("view-3d");
+  document.body.classList.remove("view-3d-pending");
+
+  let last = performance.now();
+  const frame = now => {
+    room3d.raf = requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }                       // Req 9.2
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    const t = now / 1000;
+    animateThreads3d(dt, t);
+    animateLamp3d(dt, t);
+    animateFog3d(dt);
+    animateMotes3d(dt, t);
+    animateGhosts3d(dt, t);
+    renderer.render(room3d.scene, room3d.camera);
+    room3d.frames++;
+  };
+  room3d.raf = requestAnimationFrame(frame);
+
+  // The hub or demo may have placed a ghost before three.js finished loading: show it now.
+  if (room3d.pending) updateGhosts3d(room3d.pending.shown, room3d.pending.down);
+}
+
+// Read-only facts for _3d_check.py. lit() renders one frame and counts bright pixels in the same
+// call, so it works without preserveDrawingBuffer.
+window.GG_3D = {
+  get active() { return room3d.active; },
+  get frames() { return room3d.frames; },
+  boards: () => Object.keys(room3d.boards).sort(),
+  ghosts: () => room3d.ghosts.map(g => ({
+    shown: g.group.visible && g.fade > 0.5, want: g.want, down: g.downK > 0.5,
+    fade: Math.round(g.fade * 100) / 100,
+    x: g.pos ? Math.round(g.pos.x * 1000) / 1000 : null,
+    z: g.pos ? Math.round(g.pos.z * 1000) / 1000 : null,
+    unc: Math.round(g.unc * 100) / 100,
+  })),
+  threads: () => room3d.threads.map(th => ({ pair: th.pair, level: Math.round(th.level * 100) / 100,
+                                             opacity: Math.round(th.core.material.opacity * 100) / 100 })),
+  lamp: () => room3d.lamp ? { intensity: room3d.lamp.light.intensity, sway: room3d.lamp.amp } : null,
+  lit() {
+    if (!room3d.active) return 0;
+    const r = room3d.renderer, gl = r.getContext();
+    r.render(room3d.scene, room3d.camera);
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let n = 0;
+    for (let i = 0; i < px.length; i += 16) if (px[i] + px[i + 1] + px[i + 2] > 150) n++;
+    return n;
+  },
+};
+
+(function chooseView() {
+  if (!wantView3d(location.search) || !webglAvailable()) return;
+  document.body.classList.add("view-3d-pending");
+  let settled = false;
+  const fallBack = why => {
+    if (settled) return;
+    settled = true;
+    document.body.classList.remove("view-3d-pending");
+    console.warn("3D room unavailable, showing the 2D room:", why);
+  };
+  const timer = setTimeout(() => fallBack("three.js did not load in time"), VIEW3D_TIMEOUT_MS);
+  import("./three.module.js").then(THREE => {
+    if (settled) return;
+    clearTimeout(timer);
+    try {
+      startView3d(THREE);
+      settled = true;
+    } catch (e) {
+      fallBack(e && e.message);
+    }
+  }, e => { clearTimeout(timer); fallBack(e && e.message); });
+})();
 
 if (DEMO) DEMO.attach(handleMsg);
 </script>

@@ -4,3 +4,5 @@ secrets.h
 .env
 __pycache__/
 build/
+# other AI tools' local settings (this project is built with Kiro; .kiro/ stays tracked)
+.claude/

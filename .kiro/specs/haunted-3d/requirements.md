@@ -98,7 +98,7 @@ This spec builds on `.kiro/specs/haunted-ui/requirements.md`. Its ground rules (
 3. THE existing checks (`_demo_check`, `_sound_check`, `_ack_check`, `_ws_check`, `_haunted_check`) SHALL keep passing.
 
 ## Amendment, Nov 30, 2026: UI pass (user request)
-The user asked for ten UI changes with "all other functions untouched". These replace Requirement 7's heat-blob figure and amend haunted-ui Req 14.1 (RIP), Req 17.3 (four decimals) and Req 31.3 (header order).
+The user asked for ten UI changes with "all other functions untouched". These replace Requirement 7's heat-blob figure and Requirement 5's strands with flowing dots (now one thread per pair, 11.1). Requirement 6 (disturbance bumps) is dropped: the threads' ripple and the wisp's glow show the disturbance. Requirement 4 (camera sway and drag) is not built; the camera is fixed. They also amend haunted-ui Req 14.1 (RIP), Req 17.3 (four decimals) and Req 31.3 (header order).
 ### Requirement 11: UI pass
 1. THE 3D room SHALL draw one ghostly thread per board pair (A↔B, A↔C, …). A calm thread SHALL glow faintly; a disturbed one SHALL brighten, ripple (no ripple under Reduced_Motion) and drive a low hum (about 98 Hz on Ambient_Gain, silent when calm, off when empty, muted or in an alarm).
 2. THE person SHALL be drawn as a wisp: a translucent pale cyan-white glow with a tail and trailing particles at the detected position. Its outer glow SHALL grow as `wispUncertainty()` rises. The `GG_3D.ghosts()` contract stays.

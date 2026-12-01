@@ -4,7 +4,7 @@
 
 Kiroween 2026 entry, category **Costume Contest** (decided Nov 26): one app, **Grandma Ghost** (elder fall and inactivity alerts), on a reusable Wi-Fi sensing skeleton. Cold Room Guardian (a worker left inside a cold room) is mentioned in the README as another possible use only. It is not built and not in the demo, so the entry does not fall under Skeleton Crew.
 
-**Submission deadline:** Dec 4, 2026, 2:00 PM PT (Dec 5, 3:30 AM IST). Last updated Nov 30, 2026.
+**Submission deadline:** Dec 4, 2026, 2:00 PM PT (Dec 5, 3:30 AM IST). Last updated Dec 1, 2026.
 
 **Focus (Nov 26):** Grandma Ghost, polished and spooky. No second app. The step-by-step build plan for the Kiro IDE is in [docs/KIRO_WORKPLAN.md](docs/KIRO_WORKPLAN.md).
 
@@ -81,7 +81,7 @@ Same chip (ESP32-D0WD-V3 rev 3.1), but with a CP210x USB chip. Both now run the 
 - [x] Replay mode, hosted publicly, and kept up until Jan 29, 2027 (end of judging). Live since Nov 26 at https://sachin-uvera.github.io/poltergeist-wifi/ (static site on GitHub Pages, scores only). To keep it up: leave the repo public and Pages on.
 
 ### Submission
-- [ ] Demo video: under 3 minutes, public on YouTube, no copyrighted music or third-party trademarks, shows the real hardware working
+- [x] Demo video (https://www.youtube.com/watch?v=L_QCsio5M8Q): under 3 minutes, public on YouTube, no copyrighted music or third-party trademarks, shows the real hardware working
 - [x] Kiro write-up covering IDE/CLI/Web/Crew, custom agents, hooks, specs, steering, MCP, PBT, powers
 - [ ] Text description: problem, audience, features (in English). Draft in `docs/devpost.md`; paste into the Devpost form
 - [x] README with setup instructions and a disclosure of pre-existing code and tools (first version; extend before submitting)

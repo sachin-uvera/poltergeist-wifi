@@ -7,7 +7,7 @@ Edit this into your own words before pasting. All materials must be in English.
 **Category:** Costume Contest
 **Live demo:** https://sachin-uvera.github.io/poltergeist-wifi/ (a recorded replay, no login and no hardware needed)
 **Repo:** https://github.com/sachin-uvera/poltergeist-wifi (MIT)
-**Video:** (YouTube link)
+**Video:** https://www.youtube.com/watch?v=L_QCsio5M8Q
 **Team:** solo
 **Bonus prizes:** Best Startup Project (confirm you are a founder; give your LinkedIn URL and your startup's website), Bonus Blog Prize (post URL), Social Blitz (post URL), Best Demo (no entry needed, judged from the overall score)
 

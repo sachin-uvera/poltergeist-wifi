@@ -81,4 +81,4 @@ A working end-to-end system on real hardware: four boards, a live hub, an on-scr
 
 ## What's next for Poltergeist
 
-Testing in more rooms, including washrooms and bedrooms, and with more people. The same sensing in `core/` could also help wherever someone must not be left unnoticed, such as a worker inside a cold room.
+Testing in more rooms, including washrooms and bedrooms, and with more people. The same sensing in `core/` could also help wherever someone must not be left unnoticed, such as a worker inside a cold room. Also trying to distinguish between fall and left the room.

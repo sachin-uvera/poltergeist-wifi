@@ -85,7 +85,7 @@ Same chip (ESP32-D0WD-V3 rev 3.1), but with a CP210x USB chip. Both now run the 
 - [x] Kiro write-up covering IDE/CLI/Web/Crew, custom agents, hooks, specs, steering, MCP, PBT, powers
 - [ ] Text description: problem, audience, features (in English). Draft in `docs/devpost.md`; paste into the Devpost form
 - [x] README with setup instructions and a disclosure of pre-existing code and tools (first version; extend before submitting)
-- [ ] Blog post (dev.to or Hashnode) that mentions the **Kiroween 2026 hackathon**
+- [x] Blog post that mentions the **Kiroween 2026 hackathon**, published on dev.to Dec 1: https://dev.to/sachin_upadhyay_dd22394e7/i-taught-my-wi-fi-to-watch-over-my-grandmother-no-cameras-built-with-kiro-for-kiroween-2026-2cm8
 - [ ] Social post that **starts with** `#KiroweenHackathon26`, about my favourite thing in Kiro (written by me, not AI)
 - [ ] Best Startup Project: Uvera website live, LinkedIn up to date, founder confirmation on the form
 - [ ] Devpost draft filled in early, **submitted by the evening of Dec 4 IST**

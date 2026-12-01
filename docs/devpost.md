@@ -9,7 +9,7 @@ Edit this into your own words before pasting. All materials must be in English.
 **Repo:** https://github.com/sachin-uvera/poltergeist-wifi (MIT)
 **Video:** https://www.youtube.com/watch?v=L_QCsio5M8Q
 **Team:** solo
-**Bonus prizes:** Best Startup Project (confirm you are a founder; give your LinkedIn URL and your startup's website), Bonus Blog Prize (post URL), Social Blitz (post URL), Best Demo (no entry needed, judged from the overall score)
+**Bonus prizes:** Best Startup Project (confirm you are a founder; give your LinkedIn URL and your startup's website), Bonus Blog Prize (https://dev.to/sachin_upadhyay_dd22394e7/i-taught-my-wi-fi-to-watch-over-my-grandmother-no-cameras-built-with-kiro-for-kiroween-2026-2cm8), Social Blitz (post URL), Best Demo (no entry needed, judged from the overall score)
 
 ## Inspiration
 Many elders live alone, or are alone at home all day while the family is at work. A fall can go unnoticed for hours. A camera in a bedroom feels like surveillance, and a wearable gets left on the nightstand. The Wi-Fi in the room is already there, and a person moving through it changes the signal.
